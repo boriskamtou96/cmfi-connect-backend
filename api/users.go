@@ -28,6 +28,10 @@ type registerUserRequest struct {
 	Email        string `json:"email"`
 	// Chosen in the form; without it (older apps), one is made from the name.
 	Username string `json:"username"`
+	// the pseudo of the member who invited, and whether they are asked to
+	// be the disciple maker (« Inviter des amis »); both optional
+	InvitedBy  string `json:"invited_by" binding:"max=60"`
+	AsDisciple bool   `json:"as_disciple"`
 }
 
 type userResponse struct {
@@ -131,6 +135,7 @@ func (s *Server) registerUser(c *gin.Context) {
 		return
 	}
 
+	s.recordInvitation(c, user.ID, payload.InvitedBy, payload.AsDisciple)
 	apiResponse(c, http.StatusCreated, convertToUserResponse(user))
 }
 

@@ -98,6 +98,8 @@ type Querier interface {
 	CountPublishedGameLessons(ctx context.Context, levelID int64) (int64, error)
 	CountPublishedGameLevels(ctx context.Context, courseID int64) (int64, error)
 	CountReceivedReportSendings(ctx context.Context, receiverID int64) (int64, error)
+	// The invitations of [inviter_id] rewarded since [since] (the yearly cap).
+	CountReferralsRewardedSince(ctx context.Context, arg CountReferralsRewardedSinceParams) (int64, error)
 	CountReportedDays(ctx context.Context, arg CountReportedDaysParams) (int64, error)
 	CountReports(ctx context.Context, status string) (int64, error)
 	CountSentReportSendings(ctx context.Context, discipleID int64) (int64, error)
@@ -144,6 +146,8 @@ type Querier interface {
 	CreatePremiumOffer(ctx context.Context, arg CreatePremiumOfferParams) (PremiumOffer, error)
 	CreateProfile(ctx context.Context, arg CreateProfileParams) (Profile, error)
 	CreateReadingBook(ctx context.Context, arg CreateReadingBookParams) (int64, error)
+	// A member invited at sign-up; once only (the first invitation stays).
+	CreateReferral(ctx context.Context, arg CreateReferralParams) error
 	// ----- reports, handled in the back office -----
 	CreateReport(ctx context.Context, arg CreateReportParams) (int64, error)
 	CreateReportEntry(ctx context.Context, arg CreateReportEntryParams) error
@@ -249,6 +253,8 @@ type Querier interface {
 	// The member who is my disciple maker (FD), once they accepted the link.
 	GetMyDiscipleMaker(ctx context.Context, userID int64) (int64, error)
 	GetNation(ctx context.Context, id int64) (MinistryNation, error)
+	// The invitation of [invitee_id] not rewarded yet, made 30 days ago at most.
+	GetOpenReferralOfInvitee(ctx context.Context, inviteeID int64) (Referral, error)
 	GetPayment(ctx context.Context, id uuid.UUID) (Payment, error)
 	GetPaymentByProviderID(ctx context.Context, providerPaymentID string) (Payment, error)
 	GetPaymentByProviderRefundID(ctx context.Context, providerRefundID string) (Payment, error)
@@ -260,6 +266,8 @@ type Querier interface {
 	GetPremiumRenewal(ctx context.Context, userID int64) (PremiumRenewal, error)
 	GetProfile(ctx context.Context, userID int64) (Profile, error)
 	GetReadingBookOwner(ctx context.Context, id int64) (int64, error)
+	// What the inviter sees: the members invited, those who made their week.
+	GetReferralStats(ctx context.Context, inviterID int64) (GetReferralStatsRow, error)
 	// One report, as ListReports gives it.
 	GetReport(ctx context.Context, id int64) (GetReportRow, error)
 	// Totals per available item. The CTE keeps only this user's entries before the LEFT JOIN:
@@ -504,6 +512,8 @@ type Querier interface {
 	MarkPayoutPending(ctx context.Context, arg MarkPayoutPendingParams) error
 	// A retreat prayed for them on [day]: the next retreats take the others first.
 	MarkPrayerPeoplePrayed(ctx context.Context, arg MarkPrayerPeoplePrayedParams) (int64, error)
+	// Once: two reports saved at the same time give one reward.
+	MarkReferralRewarded(ctx context.Context, id int64) (int64, error)
 	// Only its receiver; the first reading stays.
 	MarkReportSendingRead(ctx context.Context, arg MarkReportSendingReadParams) (ReportSending, error)
 	// The teachings of the merged speakers go to [into_id]; the others are

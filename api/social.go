@@ -119,6 +119,9 @@ type socialRegisterRequest struct {
 	PhoneNumber   string `json:"phone_number" binding:"required,max=32"`
 	// without it, one is made from the name
 	Username string `json:"username"`
+	// the pseudo of the member who invited (« Inviter des amis »), optional
+	InvitedBy  string `json:"invited_by" binding:"max=60"`
+	AsDisciple bool   `json:"as_disciple"`
 }
 
 // POST /v1/users/social/register: the account of a Google or Apple account,
@@ -208,6 +211,7 @@ func (s *Server) socialRegister(c *gin.Context) {
 		internalServerError(c, err)
 		return
 	}
+	s.recordInvitation(c, user.ID, req.InvitedBy, req.AsDisciple)
 	s.signedIn(c, user, http.StatusCreated)
 }
 

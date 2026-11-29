@@ -187,6 +187,8 @@ func (s *Server) saveDailyReport(c *gin.Context) {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		defer cancel()
 		s.giveStreakGift(ctx, authUser.ID)
+		// an invitee's first week: a month for them and their inviter
+		s.giveReferralGifts(ctx, authUser.ID)
 	}()
 
 	// send back the saved day, exactly as GET /reports/:date would
