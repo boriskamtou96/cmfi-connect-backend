@@ -464,6 +464,7 @@ func (s *Server) SetupRouter() *gin.Engine {
 			prayer.DELETE("/people/:id", s.deletePrayerPerson)
 
 			prayer.GET("/retreats", s.listPrayerRetreats)
+			prayer.GET("/retreats/presence", s.prayerRetreatPresence)
 			prayer.PUT("/retreats/:day/:moment", s.savePrayerRetreat)
 			prayer.DELETE("/retreats/:day/:moment", s.deletePrayerRetreat)
 

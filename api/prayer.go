@@ -702,6 +702,53 @@ func (s *Server) listPrayerRetreats(c *gin.Context) {
 	apiResponse(c, http.StatusOK, responses)
 }
 
+// presenceDays: the days of the average, before the day asked.
+const presenceDays = 7
+
+type retreatPresenceResponse struct {
+	// the members who made each retreat of the day
+	Today map[string]int64 `json:"today"`
+	// the members a day, on average, over the 7 days before
+	Average map[string]int64 `json:"average"`
+}
+
+// GET /v1/prayer/retreats/presence?day=: how many members prayed each retreat
+// of [day] (the member's own day), and on average the 7 days before. Totals
+// only, never who: the app shows « 248 frères et sœurs l'ont déjà priée ».
+func (s *Server) prayerRetreatPresence(c *gin.Context) {
+	onDay, err := parseDay(c.Query("day"))
+	if err != nil {
+		badRequestError(c, err)
+		return
+	}
+	today, err := s.store.CountPrayerRetreatsOfDay(c, onDay)
+	if err != nil {
+		internalServerError(c, err)
+		return
+	}
+	week, err := s.store.CountPrayerRetreatsBetween(c, db.CountPrayerRetreatsBetweenParams{
+		FromDay: onDay.AddDate(0, 0, -presenceDays),
+		ToDay:   onDay.AddDate(0, 0, -1),
+	})
+	if err != nil {
+		internalServerError(c, err)
+		return
+	}
+	response := retreatPresenceResponse{Today: map[string]int64{}, Average: map[string]int64{}}
+	for _, moment := range retreatMoments {
+		response.Today[moment] = 0
+		response.Average[moment] = 0
+	}
+	for _, row := range today {
+		response.Today[row.Moment] = row.Members
+	}
+	for _, row := range week {
+		// rounded to the nearest
+		response.Average[row.Moment] = (row.Members + presenceDays/2) / presenceDays
+	}
+	apiResponse(c, http.StatusOK, response)
+}
+
 type retreatURI struct {
 	Day    string `uri:"day" binding:"required"`
 	Moment string `uri:"moment" binding:"required"`

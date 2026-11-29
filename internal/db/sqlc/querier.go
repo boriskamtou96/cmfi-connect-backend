@@ -88,6 +88,11 @@ type Querier interface {
 	// Members whose own active item already has [code].
 	CountPersonalItemsWithCode(ctx context.Context, code string) (int64, error)
 	CountPrayerPeople(ctx context.Context, userID int64) (int64, error)
+	// The retreats made between two days (included), by moment: the average of a
+	// week is this total divided by its days.
+	CountPrayerRetreatsBetween(ctx context.Context, arg CountPrayerRetreatsBetweenParams) ([]CountPrayerRetreatsBetweenRow, error)
+	// How many members made each retreat of a day: totals only, never who.
+	CountPrayerRetreatsOfDay(ctx context.Context, day time.Time) ([]CountPrayerRetreatsOfDayRow, error)
 	// How many members prayed for each topic, any day: the apps never show who.
 	CountPrayerTopicPeople(ctx context.Context, topicIds []int64) ([]CountPrayerTopicPeopleRow, error)
 	CountPublishedGameLessons(ctx context.Context, levelID int64) (int64, error)

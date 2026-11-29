@@ -157,6 +157,21 @@ WHERE user_id = $1
   AND day = $2
   AND moment = $3;
 
+-- name: CountPrayerRetreatsOfDay :many
+-- How many members made each retreat of a day: totals only, never who.
+SELECT moment, count(*)::bigint AS members
+FROM prayer_retreats
+WHERE day = @day::date
+GROUP BY moment;
+
+-- name: CountPrayerRetreatsBetween :many
+-- The retreats made between two days (included), by moment: the average of a
+-- week is this total divided by its days.
+SELECT moment, count(*)::bigint AS members
+FROM prayer_retreats
+WHERE day BETWEEN @from_day::date AND @to_day::date
+GROUP BY moment;
+
 -- ----- importunity topics -----
 
 -- name: CreateImportunity :one

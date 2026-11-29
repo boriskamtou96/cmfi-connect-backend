@@ -199,6 +199,84 @@ func (q *Queries) CountPrayerPeople(ctx context.Context, userID int64) (int64, e
 	return count, err
 }
 
+const countPrayerRetreatsBetween = `-- name: CountPrayerRetreatsBetween :many
+SELECT moment, count(*)::bigint AS members
+FROM prayer_retreats
+WHERE day BETWEEN $1::date AND $2::date
+GROUP BY moment
+`
+
+type CountPrayerRetreatsBetweenParams struct {
+	FromDay time.Time `json:"from_day"`
+	ToDay   time.Time `json:"to_day"`
+}
+
+type CountPrayerRetreatsBetweenRow struct {
+	Moment  string `json:"moment"`
+	Members int64  `json:"members"`
+}
+
+// The retreats made between two days (included), by moment: the average of a
+// week is this total divided by its days.
+func (q *Queries) CountPrayerRetreatsBetween(ctx context.Context, arg CountPrayerRetreatsBetweenParams) ([]CountPrayerRetreatsBetweenRow, error) {
+	rows, err := q.db.QueryContext(ctx, countPrayerRetreatsBetween, arg.FromDay, arg.ToDay)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountPrayerRetreatsBetweenRow{}
+	for rows.Next() {
+		var i CountPrayerRetreatsBetweenRow
+		if err := rows.Scan(&i.Moment, &i.Members); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const countPrayerRetreatsOfDay = `-- name: CountPrayerRetreatsOfDay :many
+SELECT moment, count(*)::bigint AS members
+FROM prayer_retreats
+WHERE day = $1::date
+GROUP BY moment
+`
+
+type CountPrayerRetreatsOfDayRow struct {
+	Moment  string `json:"moment"`
+	Members int64  `json:"members"`
+}
+
+// How many members made each retreat of a day: totals only, never who.
+func (q *Queries) CountPrayerRetreatsOfDay(ctx context.Context, day time.Time) ([]CountPrayerRetreatsOfDayRow, error) {
+	rows, err := q.db.QueryContext(ctx, countPrayerRetreatsOfDay, day)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountPrayerRetreatsOfDayRow{}
+	for rows.Next() {
+		var i CountPrayerRetreatsOfDayRow
+		if err := rows.Scan(&i.Moment, &i.Members); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const countPrayerTopicPeople = `-- name: CountPrayerTopicPeople :many
 SELECT topic_id, count(DISTINCT user_id)::int AS people
 FROM prayer_topic_prayers

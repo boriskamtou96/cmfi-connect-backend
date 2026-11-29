@@ -255,6 +255,58 @@ func TestTheRetreatsOfTheDay(t *testing.T) {
 		fmt.Sprintf("/v1/prayer/retreats?from=%s&to=%s", day(0), day(0)), nil)), 0)
 }
 
+// presenceOf reads how many members prayed each retreat of [onDay].
+func presenceOf(t *testing.T, router http.Handler, token, onDay string) retreatPresenceResponse {
+	t.Helper()
+	response := get(t, router, token, "/v1/prayer/retreats/presence?day="+onDay, nil)
+	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+	return decode[retreatPresenceResponse](t, response)
+}
+
+func TestThePresenceOfTheRetreats(t *testing.T) {
+	router := newTestRouter(t)
+	boris := registerMember(t, router, nil)
+	paul := registerMember(t, router, nil)
+	// a day of its own: the test database is shared with the other tests
+	onDay := day(-200)
+
+	before := presenceOf(t, router, boris.Token, onDay)
+	for _, moment := range retreatMoments {
+		require.Contains(t, before.Today, moment)
+		require.Contains(t, before.Average, moment)
+	}
+
+	for _, member := range []string{boris.Token, paul.Token} {
+		require.Equal(t, http.StatusOK, send(t, router, http.MethodPut, member, "/v1/prayer/retreats/"+onDay+"/noon", nil).Code)
+	}
+	require.Equal(t, http.StatusOK, send(t, router, http.MethodPut, boris.Token, "/v1/prayer/retreats/"+onDay+"/morning", nil).Code)
+
+	after := presenceOf(t, router, paul.Token, onDay)
+	require.Equal(t, before.Today["noon"]+2, after.Today["noon"])
+	require.Equal(t, before.Today["morning"]+1, after.Today["morning"])
+	require.Equal(t, before.Today["night"], after.Today["night"])
+
+	// cancelled by Boris: Paul's only
+	require.Equal(t, http.StatusNoContent, send(t, router, http.MethodDelete, boris.Token, "/v1/prayer/retreats/"+onDay+"/noon", nil).Code)
+	require.Equal(t, before.Today["noon"]+1, presenceOf(t, router, boris.Token, onDay).Today["noon"])
+
+	// the 7 days before: 7 evenings of Boris and Paul make 2 a day more
+	next := day(-193)
+	averageBefore := presenceOf(t, router, boris.Token, next).Average["evening"]
+	for offset := -200; offset < -193; offset++ {
+		for _, member := range []string{boris.Token, paul.Token} {
+			require.Equal(t, http.StatusOK, send(t, router, http.MethodPut, member, "/v1/prayer/retreats/"+day(offset)+"/evening", nil).Code)
+		}
+	}
+	require.Equal(t, averageBefore+2, presenceOf(t, router, boris.Token, next).Average["evening"])
+	// the day itself is not in its own average
+	require.Equal(t, before.Average["noon"], presenceOf(t, router, boris.Token, onDay).Average["noon"])
+
+	require.Equal(t, http.StatusBadRequest, get(t, router, boris.Token, "/v1/prayer/retreats/presence", nil).Code)
+	require.Equal(t, http.StatusBadRequest, get(t, router, boris.Token, "/v1/prayer/retreats/presence?day=demain", nil).Code)
+	require.Equal(t, http.StatusUnauthorized, get(t, router, "", "/v1/prayer/retreats/presence?day="+onDay, nil).Code)
+}
+
 func createImportunity(t *testing.T, router http.Handler, token string, goal int64) importunityDetailResponse {
 	response := send(t, router, http.MethodPost, token, "/v1/prayer/importunities",
 		map[string]any{"title": "Seigneur, sauve Paul", "description": "Mon collègue de bureau", "goal": goal})
