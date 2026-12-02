@@ -87,6 +87,30 @@ func TestANewGoogleAccountCompletesItsProfileThenSignsIn(t *testing.T) {
 	require.Equal(t, http.StatusOK, loginCode(t, router, phone, "Choisi123"))
 }
 
+func TestAppleAccountsRegisterWithoutAPhoneNumber(t *testing.T) {
+	identities := fakeIdentities{}
+	router := newSocialRouter(t, identities)
+
+	// Apple 5.1.1 (v): the number is optional, and several accounts can
+	// have none (NULL keeps the UNIQUE of the column)
+	for _, token := range []string{"apple-no-phone-1", "apple-no-phone-2"} {
+		identity := googleAccount(uniqueEmail())
+		identity.Provider = socialauth.Apple
+		identities[token] = identity
+
+		created := send(t, router, http.MethodPost, "", "/v1/users/social/register", map[string]string{
+			"firebase_token": token, "first_name": "Marie",
+		})
+		require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+		account := decode[BaseUserResponse](t, created)
+		t.Cleanup(func() { _ = testStore.DeleteUser(context.Background(), account.User.ID) })
+		require.Empty(t, account.User.PhoneNumber)
+
+		again := send(t, router, http.MethodPost, "", "/v1/users/social", map[string]string{"firebase_token": token})
+		require.Equal(t, http.StatusOK, again.Code, again.Body.String())
+	}
+}
+
 func TestAGoogleAccountFindsTheAccountOfItsEmail(t *testing.T) {
 	identities := fakeIdentities{}
 	router := newSocialRouter(t, identities)

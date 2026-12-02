@@ -129,42 +129,39 @@ func (s *Server) createAuthority(c *gin.Context) {
 	}
 	authUser := c.MustGet(authorizationPayloadKey).(*token.Payload)
 
-	params := db.CreateUserAuthorityParams{
-		IsDiscipleMaker: payload.IsDiscipleMaker,
-		UserID:          authUser.ID,
-		Status:          authorityAccepted,
-	}
+	var authority db.Authority
+	var err error
 	if username := usernames.Normalize(payload.Username); username != "" {
-		card, err := s.memberCardByUsername(c, username)
-		if err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
+		card, cardErr := s.memberCardByUsername(c, username)
+		if cardErr != nil {
+			if errors.Is(cardErr, sql.ErrNoRows) {
 				resourceNotFoundError(c, "member")
 				return
 			}
-			internalServerError(c, err)
+			internalServerError(c, cardErr)
 			return
 		}
 		if card.ID == authUser.ID {
 			badRequestError(c, fmt.Errorf("you can't be your own authority"))
 			return
 		}
-		// the name as it was when asked; the live one is shown from the account
-		params.FirstName = card.FirstName
-		params.LastName = sql.NullString{String: card.LastName, Valid: card.LastName != ""}
-		params.LinkedUserID = sql.NullInt64{Int64: card.ID, Valid: true}
-		params.Status = authorityPending
+		// a request the member accepts, who is told
+		authority, err = s.askLinkedAuthority(c, authUser.ID, card, payload.IsDiscipleMaker)
 	} else {
 		if payload.FirstName == "" || payload.PhoneNumber == "" {
 			badRequestError(c, fmt.Errorf("first_name and phone_number are required without username"))
 			return
 		}
-		params.FirstName = payload.FirstName
-		params.LastName = sql.NullString{String: payload.LastName, Valid: payload.LastName != ""}
-		params.PhoneNumber = sql.NullString{String: payload.PhoneNumber, Valid: true}
-		params.Email = sql.NullString{String: payload.Email, Valid: payload.Email != ""}
+		authority, err = s.store.CreateUserAuthority(c, db.CreateUserAuthorityParams{
+			IsDiscipleMaker: payload.IsDiscipleMaker,
+			UserID:          authUser.ID,
+			Status:          authorityAccepted,
+			FirstName:       payload.FirstName,
+			LastName:        sql.NullString{String: payload.LastName, Valid: payload.LastName != ""},
+			PhoneNumber:     sql.NullString{String: payload.PhoneNumber, Valid: true},
+			Email:           sql.NullString{String: payload.Email, Valid: payload.Email != ""},
+		})
 	}
-
-	authority, err := s.store.CreateUserAuthority(c, params)
 	if err != nil {
 		switch {
 		case isUniqueViolation(err, "idx_authorities_user_linked"):
@@ -179,22 +176,37 @@ func (s *Server) createAuthority(c *gin.Context) {
 		return
 	}
 
-	// the member asked is told
-	if authority.LinkedUserID.Valid && authority.Status == authorityPending {
-		bodies := authorityRequestBodies
-		if authority.IsDiscipleMaker {
-			bodies = discipleMakerRequestBodies
-		}
-		s.pushToMember(authority.LinkedUserID.Int64, authorityRequestTitles, bodies,
-			s.firstNameOf(c, authUser.ID), "authority_request", authority.ID)
-	}
-
 	responses, err := s.authorityResponses(c, []db.Authority{authority})
 	if err != nil {
 		internalServerError(c, err)
 		return
 	}
 	apiResponse(c, http.StatusCreated, responses[0])
+}
+
+// askLinkedAuthority: [userID] asks the member of [card] to accompany them
+// (as disciple maker when [discipleMaker]): a request the member accepts in
+// « Demandes reçues », told by a push. Used by « Ajouter une autorité » and by
+// a sign-up from the link of a disciple maker.
+func (s *Server) askLinkedAuthority(c *gin.Context, userID int64, card db.ListMemberCardsRow, discipleMaker bool) (db.Authority, error) {
+	authority, err := s.store.CreateUserAuthority(c, db.CreateUserAuthorityParams{
+		IsDiscipleMaker: discipleMaker,
+		UserID:          userID,
+		Status:          authorityPending,
+		// the name as it was when asked; the live one is shown from the account
+		FirstName:    card.FirstName,
+		LastName:     sql.NullString{String: card.LastName, Valid: card.LastName != ""},
+		LinkedUserID: sql.NullInt64{Int64: card.ID, Valid: true},
+	})
+	if err != nil {
+		return authority, err
+	}
+	bodies := authorityRequestBodies
+	if discipleMaker {
+		bodies = discipleMakerRequestBodies
+	}
+	s.pushToMember(card.ID, authorityRequestTitles, bodies, s.firstNameOf(c, userID), "authority_request", authority.ID)
+	return authority, nil
 }
 
 type getUserAuthoritiesParams struct {

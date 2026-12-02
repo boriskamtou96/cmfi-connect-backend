@@ -585,6 +585,15 @@ type ReadingBook struct {
 	UpdatedAt  time.Time    `json:"updated_at"`
 }
 
+type Referral struct {
+	ID         int64        `json:"id"`
+	InviterID  int64        `json:"inviter_id"`
+	InviteeID  int64        `json:"invitee_id"`
+	Kind       string       `json:"kind"`
+	CreatedAt  time.Time    `json:"created_at"`
+	RewardedAt sql.NullTime `json:"rewarded_at"`
+}
+
 type ReportEntry struct {
 	ReportID        int64         `json:"report_id"`
 	ActivityTypeID  int64         `json:"activity_type_id"`
@@ -725,7 +734,7 @@ type User struct {
 	LastName           sql.NullString `json:"last_name"`
 	HashPassword       []byte         `json:"hash_password"`
 	CreatedAt          time.Time      `json:"created_at"`
-	PhoneNumber        string         `json:"phone_number"`
+	PhoneNumber        sql.NullString `json:"phone_number"`
 	Email              sql.NullString `json:"email"`
 	Role               string         `json:"role"`
 	Username           string         `json:"username"`

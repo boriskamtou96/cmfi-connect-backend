@@ -23,7 +23,7 @@ func TestCreatingAProfileKeepsTheEmailAndTheLastName(t *testing.T) {
 	user, err := testStore.RegisterUser(context.Background(), db.RegisterUserParams{
 		Username:     strings.ToLower("profile." + uniqueName()),
 		FirstName:    "Esther",
-		PhoneNumber:  phone,
+		PhoneNumber:  phoneOrNull(phone),
 		HashPassword: hash,
 	})
 	require.NoError(t, err)

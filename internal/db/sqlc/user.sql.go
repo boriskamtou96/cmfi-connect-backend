@@ -146,7 +146,7 @@ FROM users
 WHERE phone_number = $1 LIMIT 1
 `
 
-func (q *Queries) GetByPhoneNumber(ctx context.Context, phoneNumber string) (User, error) {
+func (q *Queries) GetByPhoneNumber(ctx context.Context, phoneNumber sql.NullString) (User, error) {
 	row := q.db.QueryRowContext(ctx, getByPhoneNumber, phoneNumber)
 	var i User
 	err := row.Scan(
@@ -569,7 +569,7 @@ RETURNING id, first_name, last_name, hash_password, created_at, phone_number, em
 type RegisterUserParams struct {
 	FirstName    string         `json:"first_name"`
 	LastName     sql.NullString `json:"last_name"`
-	PhoneNumber  string         `json:"phone_number"`
+	PhoneNumber  sql.NullString `json:"phone_number"`
 	Email        sql.NullString `json:"email"`
 	HashPassword []byte         `json:"hash_password"`
 	Username     string         `json:"username"`
@@ -664,7 +664,7 @@ type UpdateUserParams struct {
 	ID           int64          `json:"id"`
 	FirstName    string         `json:"first_name"`
 	LastName     sql.NullString `json:"last_name"`
-	PhoneNumber  string         `json:"phone_number"`
+	PhoneNumber  sql.NullString `json:"phone_number"`
 	Email        sql.NullString `json:"email"`
 	HashPassword []byte         `json:"hash_password"`
 }

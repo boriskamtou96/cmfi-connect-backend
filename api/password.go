@@ -47,7 +47,7 @@ func (s *Server) resetPassword(c *gin.Context) {
 		return
 	}
 
-	user, err := s.store.GetByPhoneNumber(c, phone)
+	user, err := s.store.GetByPhoneNumber(c, phoneOrNull(phone))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			resourceNotFoundError(c, "User")

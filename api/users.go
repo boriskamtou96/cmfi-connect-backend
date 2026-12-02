@@ -28,6 +28,10 @@ type registerUserRequest struct {
 	Email        string `json:"email"`
 	// Chosen in the form; without it (older apps), one is made from the name.
 	Username string `json:"username"`
+	// the pseudo of the member who invited, and whether they are asked to
+	// be the disciple maker (« Inviter des amis »); both optional
+	InvitedBy  string `json:"invited_by" binding:"max=60"`
+	AsDisciple bool   `json:"as_disciple"`
 }
 
 type userResponse struct {
@@ -85,7 +89,7 @@ func (s *Server) registerUser(c *gin.Context) {
 			String: payload.Email,
 			Valid:  payload.Email != "",
 		},
-		PhoneNumber:  payload.PhoneNumber,
+		PhoneNumber:  phoneOrNull(payload.PhoneNumber),
 		HashPassword: hashPassword,
 	}
 
@@ -131,6 +135,7 @@ func (s *Server) registerUser(c *gin.Context) {
 		return
 	}
 
+	s.recordInvitation(c, user.ID, payload.InvitedBy, payload.AsDisciple)
 	apiResponse(c, http.StatusCreated, convertToUserResponse(user))
 }
 
@@ -146,7 +151,7 @@ func (s *Server) login(c *gin.Context) {
 		return
 	}
 
-	user, err := s.store.GetByPhoneNumber(c, req.Phone)
+	user, err := s.store.GetByPhoneNumber(c, phoneOrNull(req.Phone))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			resourceNotFoundError(c, "User")
@@ -171,7 +176,7 @@ func (s *Server) signedIn(c *gin.Context, user db.User, status int) {
 		internalServerError(c, err)
 		return
 	}
-	accessToken, err := s.jwtAuthenticator.GenerateToken(user.ID, user.PhoneNumber, duration)
+	accessToken, err := s.jwtAuthenticator.GenerateToken(user.ID, user.PhoneNumber.String, duration)
 	if err != nil {
 		internalServerError(c, err)
 		return
@@ -437,7 +442,7 @@ func convertToUserResponse(user db.User, accessToken ...string) BaseUserResponse
 			FirstName:   user.FirstName,
 			LastName:    user.LastName.String,
 			Email:       user.Email.String,
-			PhoneNumber: user.PhoneNumber,
+			PhoneNumber: user.PhoneNumber.String,
 			CreatedAt:   user.CreatedAt,
 
 			MustChangePassword: user.MustChangePassword,
@@ -445,4 +450,11 @@ func convertToUserResponse(user db.User, accessToken ...string) BaseUserResponse
 		},
 		AccessToken: tokenPtr,
 	}
+}
+
+// phoneOrNull: a phone number for the users table, NULL when there is none
+// (an account made with Google or Apple can have no number, Apple 5.1.1 v).
+// Several accounts without a number keep the UNIQUE of the column.
+func phoneOrNull(phone string) sql.NullString {
+	return sql.NullString{String: phone, Valid: phone != ""}
 }

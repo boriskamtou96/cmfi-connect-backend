@@ -185,6 +185,8 @@ func (s *Server) SetupRouter() *gin.Engine {
 
 		// for the sign-up form: no account yet
 		r.GET("/usernames/availability", s.usernameAvailability)
+		r.GET("/invitations/:username", s.getInvitation)
+		r.GET("/referrals/me", authMiddleware(s.jwtAuthenticator), s.getMyReferrals)
 
 		// a member blocks or reports another one (invitations to pray)
 		members := r.Group("/members", authMiddleware(s.jwtAuthenticator))
