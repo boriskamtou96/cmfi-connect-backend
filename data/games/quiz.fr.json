@@ -7354,6 +7354,2778 @@
           ]
         }
       ]
+    },
+    {
+      "title": {
+        "fr": "Les livres de la Bible"
+      },
+      "description": {
+        "fr": "Leur ordre, leurs auteurs et ce qu’ils racontent."
+      },
+      "color": "#3A5BA0",
+      "lessons": [
+        {
+          "title": {
+            "fr": "L’ordre des livres"
+          },
+          "questions": [
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Combien de livres compte la Bible ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "73"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "50"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "39"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "66"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "La Bible compte 66 livres : 39 dans l’Ancien Testament et 27 dans le Nouveau."
+              },
+              "source": "Table des livres de la Bible"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Combien de livres compte l’Ancien Testament ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "39"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "46"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "40"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "27"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "L’Ancien Testament compte 39 livres, de la Genèse à Malachie."
+              },
+              "source": "Table des livres de la Bible"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Combien de livres compte le Nouveau Testament ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "27"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "39"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "21"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "30"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Le Nouveau Testament compte 27 livres, de Matthieu à l’Apocalypse."
+              },
+              "source": "Table des livres de la Bible"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel est le premier livre du Nouveau Testament ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Les Actes"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Jean"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Matthieu"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Marc"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Le Nouveau Testament s’ouvre sur l’Évangile selon Matthieu."
+              },
+              "source": "Table des livres de la Bible"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel livre vient juste après les Actes des apôtres ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Hébreux"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "1 Corinthiens"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Jacques"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Romains"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Après les Actes viennent les lettres de Paul, en commençant par l’épître aux Romains."
+              },
+              "source": "Table des livres de la Bible"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel livre se trouve entre les Juges et 1 Samuel ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Esther"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Josué"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Ruth"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "1 Rois"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Le livre de Ruth se passe « du temps des juges » et vient juste après eux."
+              },
+              "source": "Ruth 1.1"
+            },
+            {
+              "kind": "order",
+              "prompt": {
+                "fr": "Remets ces livres dans l’ordre de la Bible."
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Nombres"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Exode"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Genèse"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Lévitique"
+                  }
+                }
+              ],
+              "answer": "c,b,d,a",
+              "explanation": {
+                "fr": "La Bible commence par la Genèse, l’Exode, le Lévitique, les Nombres, puis le Deutéronome."
+              },
+              "source": "Table des livres de la Bible"
+            },
+            {
+              "kind": "order",
+              "prompt": {
+                "fr": "Remets les quatre Évangiles dans l’ordre de la Bible."
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Matthieu"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Jean"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Marc"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Luc"
+                  }
+                }
+              ],
+              "answer": "a,c,d,b",
+              "explanation": {
+                "fr": "Les Évangiles se suivent ainsi : Matthieu, Marc, Luc et Jean."
+              },
+              "source": "Table des livres de la Bible"
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Qui l’a écrit ?"
+          },
+          "questions": [
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Qui a mis par écrit la loi donnée au peuple d’Israël ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Josué"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Moïse"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Aaron"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Samuel"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Moïse écrivit cette loi, et il la donna aux sacrificateurs."
+              },
+              "source": "Deutéronome 31.9"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Qui a écrit l’épître aux Romains ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Jacques"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Pierre"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Paul"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Jean"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Paul, serviteur de Jésus-Christ, appelé à être apôtre, écrit « à tous ceux qui, à Rome, sont bien-aimés de Dieu »."
+              },
+              "source": "Romains 1.1, 7"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Celui qui a écrit l’Évangile de Luc a aussi écrit quel autre livre ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "L’Apocalypse"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Les Actes des apôtres"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "L’épître aux Hébreux"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "L’Évangile de Marc"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Les Actes commencent ainsi : « Théophile, j’ai parlé, dans mon premier livre, de tout ce que Jésus a commencé de faire et d’enseigner. »"
+              },
+              "source": "Actes 1.1 ; Luc 1.3"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel livre ferme la Bible ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Daniel"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Malachie"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "L’Apocalypse"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Jude"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "La Bible se termine par l’Apocalypse, la révélation reçue par Jean."
+              },
+              "source": "Apocalypse 1.1"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "De quel roi sont les Proverbes ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Salomon"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Josias"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "David"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Ézéchias"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Proverbes de Salomon, fils de David, roi d’Israël."
+              },
+              "source": "Proverbes 1.1"
+            },
+            {
+              "kind": "true_false",
+              "prompt": {
+                "fr": "L’épître de Jacques a été écrite par l’apôtre Paul."
+              },
+              "choices": [
+                {
+                  "id": "true",
+                  "text": {
+                    "fr": "Vrai"
+                  }
+                },
+                {
+                  "id": "false",
+                  "text": {
+                    "fr": "Faux"
+                  }
+                }
+              ],
+              "answer": "false",
+              "explanation": {
+                "fr": "Elle commence par : « Jacques, serviteur de Dieu et du Seigneur Jésus-Christ. »"
+              },
+              "source": "Jacques 1.1"
+            },
+            {
+              "kind": "match",
+              "prompt": {
+                "fr": "Relie chaque livre à celui qui l’a écrit."
+              },
+              "choices": [
+                {
+                  "id": "l1",
+                  "text": {
+                    "fr": "1 Pierre"
+                  }
+                },
+                {
+                  "id": "l2",
+                  "text": {
+                    "fr": "Galates"
+                  }
+                },
+                {
+                  "id": "l3",
+                  "text": {
+                    "fr": "Jude"
+                  }
+                },
+                {
+                  "id": "l4",
+                  "text": {
+                    "fr": "Néhémie"
+                  }
+                },
+                {
+                  "id": "r1",
+                  "text": {
+                    "fr": "Néhémie"
+                  }
+                },
+                {
+                  "id": "r2",
+                  "text": {
+                    "fr": "Jude"
+                  }
+                },
+                {
+                  "id": "r3",
+                  "text": {
+                    "fr": "Paul"
+                  }
+                },
+                {
+                  "id": "r4",
+                  "text": {
+                    "fr": "Pierre"
+                  }
+                }
+              ],
+              "answer": "l1=r4,l2=r3,l3=r2,l4=r1",
+              "explanation": {
+                "fr": "Chacun se nomme au début : « Pierre, apôtre de Jésus-Christ », « Paul, apôtre », « Jude, serviteur de Jésus-Christ », « Paroles de Néhémie »."
+              },
+              "source": "1 Pierre 1.1 ; Galates 1.1 ; Jude 1 ; Néhémie 1.1"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel prophète dictait ses paroles à Baruc, qui les écrivait dans un livre ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Daniel"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Ézéchiel"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Ésaïe"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Jérémie"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Jérémie appela Baruc, fils de Nérija ; et Baruc écrivit dans le livre, sous la dictée de Jérémie, toutes les paroles de l’Éternel."
+              },
+              "source": "Jérémie 36.4"
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Que raconte ce livre ?"
+          },
+          "questions": [
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Dans quel livre Dieu donne-t-il les dix commandements au Sinaï ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "L’Exode"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "La Genèse"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Les Juges"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Josué"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Au chapitre 20 de l’Exode, Dieu prononce les dix paroles : « Tu n’auras pas d’autres dieux devant ma face… »"
+              },
+              "source": "Exode 20.1-17"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel livre raconte comment une reine sauva son peuple de l’extermination ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Esther"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Ruth"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Judith"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Néhémie"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Esther se présenta devant le roi : « Si je dois périr, je périrai. »"
+              },
+              "source": "Esther 4.16"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel livre raconte l’histoire d’un prophète englouti par un grand poisson ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Michée"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Abdias"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Nahum"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Jonas"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "L’Éternel fit venir un grand poisson pour engloutir Jonas."
+              },
+              "source": "Jonas 2.1"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel livre de la Bible compte 150 chapitres ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Jérémie"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Les Proverbes"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Les Psaumes"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Ésaïe"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Le livre des Psaumes est le plus long de la Bible, avec 150 psaumes."
+              },
+              "source": "Psaume 150"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel livre raconte la venue du Saint-Esprit le jour de la Pentecôte ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Romains"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Les Actes des apôtres"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "L’Évangile de Jean"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Hébreux"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Le jour de la Pentecôte, ils furent tous remplis du Saint-Esprit."
+              },
+              "source": "Actes 2.1-4"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel livre commence par : « Au commencement était la Parole » ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "La Genèse"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "1 Jean"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "L’Évangile de Jean"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Hébreux"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Au commencement était la Parole, et la Parole était avec Dieu, et la Parole était Dieu."
+              },
+              "source": "Jean 1.1"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel livre raconte la reconstruction de la muraille de Jérusalem ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Néhémie"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Esdras"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Aggée"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "2 Chroniques"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "La muraille fut achevée le vingt-cinquième jour du mois d’Élul, en cinquante-deux jours."
+              },
+              "source": "Néhémie 6.15"
+            },
+            {
+              "kind": "true_false",
+              "prompt": {
+                "fr": "C’est dans le livre de Daniel que l’on trouve l’histoire de la fosse aux lions."
+              },
+              "choices": [
+                {
+                  "id": "true",
+                  "text": {
+                    "fr": "Vrai"
+                  }
+                },
+                {
+                  "id": "false",
+                  "text": {
+                    "fr": "Faux"
+                  }
+                }
+              ],
+              "answer": "true",
+              "explanation": {
+                "fr": "Mon Dieu a envoyé son ange et fermé la gueule des lions, dit Daniel au roi Darius."
+              },
+              "source": "Daniel 6.22"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "fr": "Les nombres de la Bible"
+      },
+      "description": {
+        "fr": "Jours, tribus, années : les chiffres à retenir."
+      },
+      "color": "#1F6F8B",
+      "lessons": [
+        {
+          "title": {
+            "fr": "Jours et nuits"
+          },
+          "questions": [
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Pendant combien de jours la pluie tomba-t-elle sur la terre au temps du déluge ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Quarante jours et quarante nuits"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Sept jours"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Un an"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Cent cinquante jours"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "La pluie tomba sur la terre quarante jours et quarante nuits."
+              },
+              "source": "Genèse 7.12"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel jour Dieu se reposa-t-il de toute son œuvre ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Le septième"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Le sixième"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Le huitième"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Le premier"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Dieu acheva au septième jour son œuvre, et il se reposa au septième jour."
+              },
+              "source": "Genèse 2.2"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Combien de jours Jésus jeûna-t-il dans le désert ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Trois"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Quarante"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Sept"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Vingt et un"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Après avoir jeûné quarante jours et quarante nuits, il eut faim."
+              },
+              "source": "Matthieu 4.2"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Combien de temps Jonas resta-t-il dans le ventre du poisson ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Quarante jours"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Trois jours et trois nuits"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Un jour"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Sept jours"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Jonas fut dans le ventre du poisson trois jours et trois nuits."
+              },
+              "source": "Jonas 2.1"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Pendant combien de jours Jésus ressuscité se montra-t-il à ses apôtres avant son ascension ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Sept"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Trois"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Cinquante"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Quarante"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Il se montra à eux vivant, leur apparaissant pendant quarante jours."
+              },
+              "source": "Actes 1.3"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Le septième jour, combien de fois les Israélites firent-ils le tour de Jéricho ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Trois fois"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Sept fois"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Une fois"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Douze fois"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Le septième jour, ils firent de la même manière sept fois le tour de la ville."
+              },
+              "source": "Josué 6.15"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Depuis combien de jours Lazare était-il dans le sépulcre quand Jésus arriva ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Quatre"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Deux"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Sept"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Trois"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Jésus, étant arrivé, trouva que Lazare était déjà depuis quatre jours dans le sépulcre."
+              },
+              "source": "Jean 11.17"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Combien de jours Jonas annonça-t-il avant la destruction de Ninive ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Quarante"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Trois"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Sept"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Cent"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Encore quarante jours, et Ninive est détruite !"
+              },
+              "source": "Jonas 3.4"
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Combien étaient-ils ?"
+          },
+          "questions": [
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Combien Israël avait-il de tribus ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Dix"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Douze"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Sept"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Treize"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Ce sont là tous ceux qui forment les douze tribus d’Israël."
+              },
+              "source": "Genèse 49.28"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Combien d’apôtres Jésus choisit-il parmi ses disciples ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Douze"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Trois"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Sept"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Soixante-dix"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Il appela ses disciples, et il en choisit douze, auxquels il donna le nom d’apôtres."
+              },
+              "source": "Luc 6.13"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Combien d’hommes mangèrent des cinq pains et des deux poissons, sans compter les femmes et les enfants ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Environ dix mille"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Environ quatre mille"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Environ mille"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Environ cinq mille"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Ceux qui avaient mangé étaient environ cinq mille hommes, sans les femmes et les enfants."
+              },
+              "source": "Matthieu 14.21"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Combien de personnes furent sauvées dans l’arche ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Sept"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Deux"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Huit"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Douze"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Dans l’arche, un petit nombre de personnes, c’est-à-dire huit, furent sauvées à travers l’eau."
+              },
+              "source": "1 Pierre 3.20"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Avec combien d’hommes Dieu délivra-t-il Israël par Gédéon ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Mille"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Dix mille"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Trois cents"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Trente-deux mille"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "C’est par les trois cents hommes qui ont lapé que je vous sauverai."
+              },
+              "source": "Juges 7.7"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Combien d’âmes furent ajoutées à l’Église le jour de la Pentecôte ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Cent vingt"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Environ trois mille"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Environ cinq cents"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Environ dix mille"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Ceux qui acceptèrent sa parole furent baptisés ; et, en ce jour-là, furent ajoutées environ trois mille âmes."
+              },
+              "source": "Actes 2.41"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Jésus guérit dix lépreux. Combien revinrent lui rendre gloire ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Un seul"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Neuf"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Deux"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Aucun"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Les dix n’ont-ils pas été guéris ? Et les neuf autres, où sont-ils ?"
+              },
+              "source": "Luc 17.17"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Combien d’autres disciples Jésus envoya-t-il deux à deux devant lui ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Cent vingt"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Soixante-dix"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Cinq cents"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Douze"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Le Seigneur désigna encore soixante-dix autres disciples, et il les envoya deux à deux devant lui."
+              },
+              "source": "Luc 10.1"
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Âges et années"
+          },
+          "questions": [
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel âge avait Mathusalem à sa mort ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Neuf cent trente ans"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Neuf cent cinquante ans"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Huit cent quatre-vingt-quinze ans"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Neuf cent soixante-neuf ans"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Tous les jours de Mathusalem furent de neuf cent soixante-neuf ans ; puis il mourut."
+              },
+              "source": "Genèse 5.27"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel âge avait Abraham à la naissance d’Isaac ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Soixante-quinze ans"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Cent vingt ans"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Quatre-vingt-dix ans"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Cent ans"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Abraham était âgé de cent ans, à la naissance d’Isaac, son fils."
+              },
+              "source": "Genèse 21.5"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Pendant combien d’années Israël erra-t-il dans le désert ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Soixante-dix ans"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Douze ans"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Quarante ans"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Sept ans"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Vos enfants paîtront quarante années dans le désert."
+              },
+              "source": "Nombres 14.33"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel âge avait environ Jésus quand il commença son ministère ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Environ trente ans"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Douze ans"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Environ quarante ans"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Environ vingt ans"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Jésus avait environ trente ans lorsqu’il commença son ministère."
+              },
+              "source": "Luc 3.23"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel âge avait Moïse lorsqu’il mourut ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Cent ans"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Cent cinquante ans"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Cent vingt ans"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Quatre-vingts ans"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Moïse était âgé de cent vingt ans lorsqu’il mourut ; sa vue n’était point affaiblie."
+              },
+              "source": "Deutéronome 34.7"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Combien d’années Jacob servit-il Laban, en tout, pour Rachel ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Sept ans"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Quatorze ans"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Vingt ans"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Douze ans"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Jacob servit sept années pour Rachel, puis il servit encore chez Laban pendant sept nouvelles années."
+              },
+              "source": "Genèse 29.20, 30"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Combien de pièces d’argent Judas reçut-il pour livrer Jésus ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Vingt"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Trente"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Cinquante"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Dix"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Ils lui payèrent trente pièces d’argent."
+              },
+              "source": "Matthieu 26.15"
+            },
+            {
+              "kind": "order",
+              "prompt": {
+                "fr": "Classe ces hommes de celui qui a vécu le plus longtemps à celui qui a vécu le moins longtemps."
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Moïse"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Noé"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Mathusalem"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Abraham"
+                  }
+                }
+              ],
+              "answer": "c,b,d,a",
+              "explanation": {
+                "fr": "Mathusalem vécut 969 ans, Noé 950 ans, Abraham 175 ans et Moïse 120 ans."
+              },
+              "source": "Genèse 5.27 ; 9.29 ; 25.7 ; Deutéronome 34.7"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "fr": "Les lieux de la Bible"
+      },
+      "description": {
+        "fr": "Villes, montagnes, fleuves : où tout s’est passé."
+      },
+      "color": "#5A6B1F",
+      "lessons": [
+        {
+          "title": {
+            "fr": "Les villes"
+          },
+          "questions": [
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Dans quelle ville Jésus est-il né ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Jérusalem"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Capernaüm"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Bethléhem"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Nazareth"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Jésus étant né à Bethléhem en Judée, au temps du roi Hérode…"
+              },
+              "source": "Matthieu 2.1"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Dans quelle ville Jésus a-t-il grandi ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Cana"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Nazareth"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Bethléhem"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Béthanie"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Il vint demeurer dans une ville appelée Nazareth, afin que s’accomplît ce qui avait été annoncé."
+              },
+              "source": "Matthieu 2.23"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "De quelle ville les murailles s’écroulèrent-elles au son des trompettes ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Hébron"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Jéricho"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Gaza"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Aï"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Le peuple poussa de grands cris, et la muraille s’écroula."
+              },
+              "source": "Josué 6.20"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Dans quelle ville les disciples furent-ils appelés chrétiens pour la première fois ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Rome"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Éphèse"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Jérusalem"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Antioche"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Ce fut à Antioche que, pour la première fois, les disciples furent appelés chrétiens."
+              },
+              "source": "Actes 11.26"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Dans quelle grande ville Dieu envoya-t-il Jonas prêcher ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Damas"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Tarsis"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Babylone"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Ninive"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Lève-toi, va à Ninive, la grande ville, et crie contre elle !"
+              },
+              "source": "Jonas 1.2"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "De quelle ville Térach partit-il avec Abram pour aller au pays de Canaan ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Babel"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Charan"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Sodome"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Ur des Chaldéens"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Ils sortirent ensemble d’Ur des Chaldéens, pour aller au pays de Canaan."
+              },
+              "source": "Genèse 11.31"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Dans quel village Jésus changea-t-il l’eau en vin ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Cana"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Naïn"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Béthanie"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Emmaüs"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Il y eut des noces à Cana en Galilée."
+              },
+              "source": "Jean 2.1"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Vers quelle ville Saul marchait-il quand Jésus lui apparut ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Antioche"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Damas"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Tarse"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Césarée"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Comme il était en chemin et qu’il approchait de Damas, une lumière venant du ciel resplendit autour de lui."
+              },
+              "source": "Actes 9.3"
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Montagnes et jardins"
+          },
+          "questions": [
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Sur quelle montagne Moïse reçut-il la loi ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Le Nebo"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Le Sinaï"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Le Carmel"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Le Thabor"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "L’Éternel descendit sur la montagne de Sinaï, et appela Moïse sur le sommet."
+              },
+              "source": "Exode 19.20"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Sur quelles montagnes l’arche de Noé s’arrêta-t-elle ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Le mont Sinaï"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Les montagnes d’Ararat"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Le mont Hermon"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Le mont Sion"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Le septième mois, le dix-septième jour du mois, l’arche s’arrêta sur les montagnes d’Ararat."
+              },
+              "source": "Genèse 8.4"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Sur quelle montagne Élie affronta-t-il les prophètes de Baal ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Le Carmel"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "L’Horeb"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Le Garizim"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Le Sinaï"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Fais rassembler tout Israël vers moi, à la montagne du Carmel, et les quatre cent cinquante prophètes de Baal."
+              },
+              "source": "1 Rois 18.19"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "De quelle montagne Moïse vit-il tout le pays promis avant de mourir ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Le mont Sinaï"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Le mont Nebo"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Le mont Carmel"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Le mont des Oliviers"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Moïse monta des plaines de Moab sur le mont Nebo, et l’Éternel lui fit voir tout le pays."
+              },
+              "source": "Deutéronome 34.1"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "D’où les apôtres revinrent-ils à Jérusalem après avoir vu Jésus monter au ciel ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Du Golgotha"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Du mont Sinaï"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Du mont Carmel"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Du mont des Oliviers"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Ils retournèrent à Jérusalem, de la montagne appelée des Oliviers."
+              },
+              "source": "Actes 1.12"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Dans quel pays Abraham devait-il offrir Isaac sur une montagne ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Le pays de Moab"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Le pays de Goschen"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Le pays d’Édom"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Le pays de Morija"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Prends ton fils, ton unique, celui que tu aimes, Isaac ; va-t’en au pays de Morija."
+              },
+              "source": "Genèse 22.2"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Dans quel lieu Jésus pria-t-il avec ses disciples avant son arrestation ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Béthanie"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Emmaüs"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Le temple"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Gethsémané"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Jésus alla avec eux dans un lieu appelé Gethsémané, et il dit : Asseyez-vous ici pendant que je m’éloignerai pour prier."
+              },
+              "source": "Matthieu 26.36"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Comment s’appelait le lieu où Jésus fut crucifié ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Gethsémané"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Golgotha"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Silo"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Béthel"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Jésus, portant sa croix, arriva au lieu du crâne, qui se nomme en hébreu Golgotha."
+              },
+              "source": "Jean 19.17"
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Fleuves, mers et îles"
+          },
+          "questions": [
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Dans quel fleuve Jésus fut-il baptisé par Jean ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "L’Euphrate"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Le Jourdain"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Le Nil"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Le Tigre"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Jésus vint de Nazareth en Galilée, et il fut baptisé par Jean dans le Jourdain."
+              },
+              "source": "Marc 1.9"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quelle mer les Israélites traversèrent-ils à pied sec ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "La Méditerranée"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "La mer Rouge"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "La mer de Galilée"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "La mer Morte"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "C’est par la foi qu’ils traversèrent la mer Rouge comme un lieu sec."
+              },
+              "source": "Hébreux 11.29"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Sur quelle mer Jésus marcha-t-il vers ses disciples ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "La grande mer"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "La mer Morte"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "La mer de Galilée"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "La mer Rouge"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Jésus s’en alla de l’autre côté de la mer de Galilée… Ils virent Jésus marchant sur la mer."
+              },
+              "source": "Jean 6.1, 19"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Sur quelle île Jean reçut-il la révélation de l’Apocalypse ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Patmos"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Malte"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Chypre"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Crète"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "J’étais dans l’île appelée Patmos, à cause de la parole de Dieu et du témoignage de Jésus."
+              },
+              "source": "Apocalypse 1.9"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Sur quelle île Paul aborda-t-il après son naufrage ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Crète"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Chypre"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Malte"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Patmos"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Après nous être sauvés, nous reconnûmes que l’île s’appelait Malte."
+              },
+              "source": "Actes 28.1"
+            },
+            {
+              "kind": "true_false",
+              "prompt": {
+                "fr": "Naaman fut guéri de sa lèpre en se plongeant sept fois dans le Jourdain."
+              },
+              "choices": [
+                {
+                  "id": "true",
+                  "text": {
+                    "fr": "Vrai"
+                  }
+                },
+                {
+                  "id": "false",
+                  "text": {
+                    "fr": "Faux"
+                  }
+                }
+              ],
+              "answer": "true",
+              "explanation": {
+                "fr": "Il descendit et se plongea sept fois dans le Jourdain, selon la parole de l’homme de Dieu ; et sa chair redevint comme la chair d’un jeune enfant."
+              },
+              "source": "2 Rois 5.14"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Près de quels fleuves les exilés pleuraient-ils en se souvenant de Sion ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Les fleuves de Damas"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Les fleuves d’Égypte"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Les fleuves de Babylone"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Le Jourdain"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Sur les bords des fleuves de Babylone, nous étions assis et nous pleurions, en nous souvenant de Sion."
+              },
+              "source": "Psaume 137.1"
+            },
+            {
+              "kind": "match",
+              "prompt": {
+                "fr": "Relie chaque lieu à ce qui s’y est passé."
+              },
+              "choices": [
+                {
+                  "id": "l1",
+                  "text": {
+                    "fr": "Béthel"
+                  }
+                },
+                {
+                  "id": "l2",
+                  "text": {
+                    "fr": "Babel"
+                  }
+                },
+                {
+                  "id": "l3",
+                  "text": {
+                    "fr": "Emmaüs"
+                  }
+                },
+                {
+                  "id": "l4",
+                  "text": {
+                    "fr": "Sodome"
+                  }
+                },
+                {
+                  "id": "r1",
+                  "text": {
+                    "fr": "Le songe de l’échelle de Jacob"
+                  }
+                },
+                {
+                  "id": "r2",
+                  "text": {
+                    "fr": "Jésus reconnu à la fraction du pain"
+                  }
+                },
+                {
+                  "id": "r3",
+                  "text": {
+                    "fr": "Le feu et le soufre tombés du ciel"
+                  }
+                },
+                {
+                  "id": "r4",
+                  "text": {
+                    "fr": "La confusion des langues"
+                  }
+                }
+              ],
+              "answer": "l1=r1,l2=r4,l3=r2,l4=r3",
+              "explanation": {
+                "fr": "Jacob vit une échelle et appela ce lieu Béthel ; à Babel l’Éternel confondit le langage ; sur le chemin d’Emmaüs, les disciples reconnurent Jésus en rompant le pain ; l’Éternel fit pleuvoir sur Sodome du soufre et du feu."
+              },
+              "source": "Genèse 28.12, 19 ; 11.9 ; Luc 24.13, 30-31 ; Genèse 19.24"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
