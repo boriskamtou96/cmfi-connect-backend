@@ -45,7 +45,7 @@ func main() {
 
 	var member dbs.User
 	if *phone != "" {
-		member, err = store.GetByPhoneNumber(ctx, *phone)
+		member, err = store.GetByPhoneNumber(ctx, sql.NullString{String: *phone, Valid: true})
 	} else {
 		member, err = store.GetUserByUsername(ctx, usernames.Normalize(*username))
 	}
@@ -60,5 +60,5 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Printf("@%s (%s): %s -> %s\n", updated.Username, updated.PhoneNumber, member.Role, updated.Role)
+	fmt.Printf("@%s (%s): %s -> %s\n", updated.Username, updated.PhoneNumber.String, member.Role, updated.Role)
 }

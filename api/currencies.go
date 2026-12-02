@@ -92,7 +92,7 @@ func (s *Server) accountCountry(ctx context.Context, userID int64) string {
 	if err != nil {
 		return ""
 	}
-	return countryOfPhone(user.PhoneNumber)
+	return countryOfPhone(user.PhoneNumber.String)
 }
 
 // otherCurrencies: whether the provider takes more than XAF (KPAY-NOW);

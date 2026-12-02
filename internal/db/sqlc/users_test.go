@@ -18,7 +18,7 @@ func createRandomUser(t *testing.T) User {
 			Valid:  true,
 		},
 		// phone_number is UNIQUE: each test user needs its own
-		PhoneNumber:  faker.E164PhoneNumber(),
+		PhoneNumber:  sql.NullString{String: faker.E164PhoneNumber(), Valid: true},
 		HashPassword: []byte(faker.Password()),
 		// username is UNIQUE too
 		Username: "member" + strings.ToLower(faker.Username()),

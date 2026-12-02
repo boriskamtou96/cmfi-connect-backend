@@ -24,7 +24,7 @@ func (s *SQLStore) RegisterSocialUserTx(ctx context.Context, arg RegisterSocialU
 			UserID:      user.ID,
 			FirstName:   arg.User.FirstName,
 			LastName:    arg.User.LastName,
-			PhoneNumber: arg.User.PhoneNumber,
+			PhoneNumber: arg.User.PhoneNumber.String,
 			Email:       arg.User.Email,
 		}); err != nil {
 			return err

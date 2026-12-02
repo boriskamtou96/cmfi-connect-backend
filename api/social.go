@@ -116,7 +116,8 @@ type socialRegisterRequest struct {
 	FirebaseToken string `json:"firebase_token" binding:"required"`
 	FirstName     string `json:"first_name" binding:"required,max=255"`
 	LastName      string `json:"last_name" binding:"max=255"`
-	PhoneNumber   string `json:"phone_number" binding:"required,max=32"`
+	// optional (Apple 5.1.1 v): the Google or Apple account is the identity
+	PhoneNumber string `json:"phone_number" binding:"max=32"`
 	// without it, one is made from the name
 	Username string `json:"username"`
 	// the pseudo of the member who invited (« Inviter des amis »), optional
@@ -127,7 +128,7 @@ type socialRegisterRequest struct {
 // POST /v1/users/social/register: the account of a Google or Apple account,
 // with the profile the member completed (201, signed in). Its email is the
 // one of the Google or Apple account. An account already there for it signs
-// in (200). 409 PHONE_TAKEN when the number has an account: the member
+// in (200). The number is optional; 409 PHONE_TAKEN when it has an account: the member
 // links it with its password instead (POST /v1/users/social/link).
 func (s *Server) socialRegister(c *gin.Context) {
 	var req socialRegisterRequest
@@ -138,8 +139,8 @@ func (s *Server) socialRegister(c *gin.Context) {
 	req.FirstName = strings.TrimSpace(req.FirstName)
 	req.LastName = strings.TrimSpace(req.LastName)
 	req.PhoneNumber = strings.TrimSpace(req.PhoneNumber)
-	if req.FirstName == "" || req.PhoneNumber == "" {
-		badRequestError(c, errors.New("first_name and phone_number are required"))
+	if req.FirstName == "" {
+		badRequestError(c, errors.New("first_name is required"))
 		return
 	}
 	identity, ok := s.identityOf(c, req.FirebaseToken)
@@ -155,12 +156,14 @@ func (s *Server) socialRegister(c *gin.Context) {
 		return
 	}
 
-	if _, err := s.store.GetByPhoneNumber(c, req.PhoneNumber); err == nil {
-		phoneTaken(c)
-		return
-	} else if !errors.Is(err, sql.ErrNoRows) {
-		internalServerError(c, err)
-		return
+	if req.PhoneNumber != "" {
+		if _, err := s.store.GetByPhoneNumber(c, phoneOrNull(req.PhoneNumber)); err == nil {
+			phoneTaken(c)
+			return
+		} else if !errors.Is(err, sql.ErrNoRows) {
+			internalServerError(c, err)
+			return
+		}
 	}
 
 	username := usernames.Normalize(req.Username)
@@ -191,7 +194,7 @@ func (s *Server) socialRegister(c *gin.Context) {
 		User: db.RegisterSocialUserParams{
 			FirstName:    req.FirstName,
 			LastName:     sql.NullString{String: req.LastName, Valid: req.LastName != ""},
-			PhoneNumber:  req.PhoneNumber,
+			PhoneNumber:  phoneOrNull(req.PhoneNumber),
 			Email:        sql.NullString{String: email, Valid: email != ""},
 			HashPassword: hash,
 			Username:     username,
@@ -235,7 +238,7 @@ func (s *Server) socialLink(c *gin.Context) {
 	if !ok {
 		return
 	}
-	user, err := s.store.GetByPhoneNumber(c, strings.TrimSpace(req.PhoneNumber))
+	user, err := s.store.GetByPhoneNumber(c, phoneOrNull(strings.TrimSpace(req.PhoneNumber)))
 	if errors.Is(err, sql.ErrNoRows) {
 		invalidCredentialsError(c)
 		return

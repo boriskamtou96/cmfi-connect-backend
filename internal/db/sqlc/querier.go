@@ -220,7 +220,7 @@ type Querier interface {
 	GetAdminMember(ctx context.Context, id int64) (GetAdminMemberRow, error)
 	GetAnnouncement(ctx context.Context, id int64) (GetAnnouncementRow, error)
 	GetAuthorityById(ctx context.Context, id int64) (Authority, error)
-	GetByPhoneNumber(ctx context.Context, phoneNumber string) (User, error)
+	GetByPhoneNumber(ctx context.Context, phoneNumber sql.NullString) (User, error)
 	GetDailyReport(ctx context.Context, arg GetDailyReportParams) (DailyReport, error)
 	// Every item the user can fill in, with the values entered that day (NULL when empty).
 	// The book read that day comes with the LLC item (NULL otherwise).

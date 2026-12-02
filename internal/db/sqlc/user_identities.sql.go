@@ -105,7 +105,7 @@ RETURNING id, first_name, last_name, hash_password, created_at, phone_number, em
 type RegisterSocialUserParams struct {
 	FirstName    string         `json:"first_name"`
 	LastName     sql.NullString `json:"last_name"`
-	PhoneNumber  string         `json:"phone_number"`
+	PhoneNumber  sql.NullString `json:"phone_number"`
 	Email        sql.NullString `json:"email"`
 	HashPassword []byte         `json:"hash_password"`
 	Username     string         `json:"username"`
