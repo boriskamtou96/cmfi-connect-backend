@@ -104,6 +104,8 @@ type Querier interface {
 	CountReports(ctx context.Context, status string) (int64, error)
 	CountSentReportSendings(ctx context.Context, discipleID int64) (int64, error)
 	CountSuperadmins(ctx context.Context) (int64, error)
+	// The sub-categories of a category: one that has some can't go under another.
+	CountTeachingCategoryChildren(ctx context.Context, parentID sql.NullInt64) (int64, error)
 	CountTeachingsFiltered(ctx context.Context, arg CountTeachingsFilteredParams) (int64, error)
 	CountTeachingsInCategory(ctx context.Context, categoryID sql.NullInt64) (int64, error)
 	CountTeachingsInEdition(ctx context.Context, editionID sql.NullInt64) (int64, error)
@@ -478,6 +480,8 @@ type Querier interface {
 	// Among the candidates, the pseudos already used.
 	ListTakenUsernames(ctx context.Context, candidates []string) ([]string, error)
 	ListTeachingCategories(ctx context.Context, arg ListTeachingCategoriesParams) ([]ListTeachingCategoriesRow, error)
+	// Every active category with its own teachings; the API adds those of the
+	// sub-categories to their parent and drops the empty ones.
 	ListTeachingCategoryCounts(ctx context.Context, withDrafts bool) ([]ListTeachingCategoryCountsRow, error)
 	ListTeachingDays(ctx context.Context, arg ListTeachingDaysParams) ([]ListTeachingDaysRow, error)
 	ListTeachingEditions(ctx context.Context, withDrafts bool) ([]ListTeachingEditionsRow, error)
@@ -487,8 +491,9 @@ type Querier interface {
 	ListTeachingSpeakers(ctx context.Context, arg ListTeachingSpeakersParams) ([]ListTeachingSpeakersRow, error)
 	ListTeachingYears(ctx context.Context, withDrafts bool) ([]ListTeachingYearsRow, error)
 	// Une page d'enseignements, les publiés d'abord, les messages les plus
-	// récents en premier. La recherche, la catégorie, l'orateur, l'année et le
-	// jour sont filtrés en base: la pagination et le total restent justes.
+	// récents en premier. La recherche, la catégorie (et ses sous-catégories),
+	// l'orateur, l'année et le jour sont filtrés en base: la pagination et le
+	// total restent justes.
 	ListTeachingsFiltered(ctx context.Context, arg ListTeachingsFilteredParams) ([]TeachingDetail, error)
 	// Not over yet (an event in progress is upcoming), the soonest first.
 	ListUpcomingEvents(ctx context.Context, arg ListUpcomingEventsParams) ([]Event, error)

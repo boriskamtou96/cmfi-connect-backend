@@ -97,8 +97,9 @@ func nullInt16Ptr(value sql.NullInt16) *int32 {
 }
 
 func toTeaching(row db.TeachingDetail, covers map[int64]mediaResponse) teachingResponse {
+	// "UMPJ · Louange" for a sub-category: the label kept by the database
 	category := row.Category
-	if row.CategoryName.Valid {
+	if category == "" && row.CategoryName.Valid {
 		category = row.CategoryName.String
 	}
 	response := teachingResponse{
@@ -326,27 +327,65 @@ func (s *Server) teachings(c *gin.Context, withDrafts bool) {
 }
 
 type teachingCategoryResponse struct {
-	ID    int64  `json:"id"`
-	Name  string `json:"name"`
-	Slug  string `json:"slug"`
-	Count int    `json:"count"`
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+	Slug string `json:"slug"`
+	// with the teachings of its sub-categories
+	Count    int    `json:"count"`
+	ParentID *int64 `json:"parent_id"`
+	// "Louange", "Prière"… under "UMPJ"; the apps that don't know them see
+	// the parent only, whose filter holds them too
+	Children []teachingCategoryResponse `json:"children,omitempty"`
+}
+
+// teachingCategoryTree: the top-level categories in the admins' order, each
+// with its sub-categories and the teachings of both; the empty ones left out.
+// A sub-category whose parent is archived stands on its own.
+func teachingCategoryTree(rows []db.ListTeachingCategoryCountsRow) []teachingCategoryResponse {
+	top := make(map[int64]bool, len(rows))
+	for _, row := range rows {
+		if !row.ParentID.Valid {
+			top[row.ID] = true
+		}
+	}
+	children := make(map[int64][]teachingCategoryResponse)
+	totals := make(map[int64]int)
+	for _, row := range rows {
+		if row.ParentID.Valid && top[row.ParentID.Int64] && row.Count > 0 {
+			children[row.ParentID.Int64] = append(children[row.ParentID.Int64], teachingCategoryResponse{
+				ID: row.ID, Name: row.Name, Slug: row.Slug, Count: int(row.Count),
+				ParentID: nullInt64Ptr(row.ParentID),
+			})
+			totals[row.ParentID.Int64] += int(row.Count)
+		}
+	}
+	categories := make([]teachingCategoryResponse, 0, len(rows))
+	for _, row := range rows {
+		if row.ParentID.Valid && top[row.ParentID.Int64] {
+			continue
+		}
+		count := int(row.Count) + totals[row.ID]
+		if count == 0 {
+			continue
+		}
+		categories = append(categories, teachingCategoryResponse{
+			ID: row.ID, Name: row.Name, Slug: row.Slug, Count: count,
+			ParentID: nullInt64Ptr(row.ParentID), Children: children[row.ID],
+		})
+	}
+	return categories
 }
 
 // GET /v1/teachings/categories: the categories of the published teachings,
-// with how many each, in the order chosen by the admins (the filter chips).
+// with how many each, in the order chosen by the admins (the filter chips),
+// their sub-categories inside.
 func (s *Server) listTeachingCategories(c *gin.Context) {
 	rows, err := s.store.ListTeachingCategoryCounts(c, false)
 	if err != nil {
 		internalServerError(c, err)
 		return
 	}
-	categories := make([]teachingCategoryResponse, 0, len(rows))
-	for _, row := range rows {
-		categories = append(categories, teachingCategoryResponse{
-			ID: row.ID, Name: row.Name, Slug: row.Slug, Count: int(row.Count),
-		})
-	}
-	apiResponse(c, http.StatusOK, categories)
+	apiResponse(c, http.StatusOK, teachingCategoryTree(rows))
 }
 
 type teachingSpeakerFacet struct {
@@ -415,15 +454,10 @@ func (s *Server) listTeachingFacets(c *gin.Context) {
 		return
 	}
 	response := teachingFacetsResponse{
-		Categories: make([]teachingCategoryResponse, 0, len(categories)),
+		Categories: teachingCategoryTree(categories),
 		Speakers:   make([]teachingSpeakerFacet, 0, len(speakers)),
 		Years:      make([]teachingYearFacet, 0, len(years)),
 		Editions:   make([]teachingEditionFacet, 0, len(editions)),
-	}
-	for _, row := range categories {
-		response.Categories = append(response.Categories, teachingCategoryResponse{
-			ID: row.ID, Name: row.Name, Slug: row.Slug, Count: int(row.Count),
-		})
 	}
 	for _, row := range speakers {
 		response.Speakers = append(response.Speakers, teachingSpeakerFacet{
