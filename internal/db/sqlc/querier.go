@@ -489,6 +489,7 @@ type Querier interface {
 	// sub-categories to their parent and drops the empty ones.
 	ListTeachingCategoryCounts(ctx context.Context, withDrafts bool) ([]ListTeachingCategoryCountsRow, error)
 	ListTeachingDays(ctx context.Context, arg ListTeachingDaysParams) ([]ListTeachingDaysRow, error)
+	// category_name: "UMPJ · Louange" for an edition of a sub-category.
 	ListTeachingEditions(ctx context.Context, withDrafts bool) ([]ListTeachingEditionsRow, error)
 	// The series, the latest created first, with their category, their speaker
 	// and how many messages each.

@@ -167,11 +167,14 @@ RETURNING *;
 SELECT count(*) FROM teachings WHERE category_id = $1;
 
 -- name: ListTeachingEditions :many
-SELECT e.*, c.name AS category_name, c.slug AS category_slug, count(t.id)::int AS teaching_count
+-- category_name: "UMPJ · Louange" for an edition of a sub-category.
+SELECT e.*, concat_ws(' · ', p.name, c.name)::text AS category_name, c.slug AS category_slug,
+       count(t.id)::int AS teaching_count
 FROM teaching_editions e
 JOIN teaching_categories c ON c.id = e.category_id
+LEFT JOIN teaching_categories p ON p.id = c.parent_id
 LEFT JOIN teachings t ON t.edition_id = e.id AND (sqlc.arg(with_drafts)::boolean OR t.published)
-GROUP BY e.id, c.name, c.slug, c.position
+GROUP BY e.id, c.name, c.slug, c.position, p.name
 ORDER BY e.year DESC, c.position, lower(c.name);
 
 -- name: GetTeachingEdition :one
