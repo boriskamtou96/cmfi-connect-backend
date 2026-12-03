@@ -96,15 +96,16 @@ WHERE ($1::boolean OR t.published)
       SELECT sub.id FROM teaching_categories sub WHERE sub.parent_id = $2
   ))
   AND ($3::bigint = 0 OR t.edition_id = $3)
-  AND ($4::int = 0 OR t.year = $4::int)
-  AND ($5::int = 0 OR t.day_number = $5::int)
-  AND ($6::date IS NULL OR t.recorded_on >= $6::date)
-  AND ($7::date IS NULL OR t.recorded_on <= $7::date)
-  AND ($8::text = '' OR lower(public.unaccent(t.speaker)) LIKE '%' || $8::text || '%')
-  AND ($9::bigint = 0 OR t.speaker_id = $9)
-  AND ($10::text = '' OR NOT EXISTS (
+  AND ($4::bigint = 0 OR t.series_id = $4)
+  AND ($5::int = 0 OR t.year = $5::int)
+  AND ($6::int = 0 OR t.day_number = $6::int)
+  AND ($7::date IS NULL OR t.recorded_on >= $7::date)
+  AND ($8::date IS NULL OR t.recorded_on <= $8::date)
+  AND ($9::text = '' OR lower(public.unaccent(t.speaker)) LIKE '%' || $9::text || '%')
+  AND ($10::bigint = 0 OR t.speaker_id = $10)
+  AND ($11::text = '' OR NOT EXISTS (
       SELECT 1
-      FROM unnest(string_to_array($10::text, ' ')) AS word
+      FROM unnest(string_to_array($11::text, ' ')) AS word
       WHERE word <> '' AND t.search_text NOT LIKE '%' || word || '%'
   ))
 `
@@ -113,6 +114,7 @@ type CountTeachingsFilteredParams struct {
 	WithDrafts bool         `json:"with_drafts"`
 	CategoryID int64        `json:"category_id"`
 	EditionID  int64        `json:"edition_id"`
+	SeriesID   int64        `json:"series_id"`
 	Year       int32        `json:"year"`
 	Day        int32        `json:"day"`
 	FromDate   sql.NullTime `json:"from_date"`
@@ -127,6 +129,7 @@ func (q *Queries) CountTeachingsFiltered(ctx context.Context, arg CountTeachings
 		arg.WithDrafts,
 		arg.CategoryID,
 		arg.EditionID,
+		arg.SeriesID,
 		arg.Year,
 		arg.Day,
 		arg.FromDate,
@@ -162,6 +165,17 @@ func (q *Queries) CountTeachingsInEdition(ctx context.Context, editionID sql.Nul
 	return count, err
 }
 
+const countTeachingsInSeries = `-- name: CountTeachingsInSeries :one
+SELECT count(*) FROM teachings WHERE series_id = $1
+`
+
+func (q *Queries) CountTeachingsInSeries(ctx context.Context, seriesID sql.NullInt64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countTeachingsInSeries, seriesID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countTeachingsOfSpeaker = `-- name: CountTeachingsOfSpeaker :one
 SELECT count(*) FROM teachings WHERE speaker_id = $1
 `
@@ -188,13 +202,14 @@ func (q *Queries) CountTeachingsWithMedia(ctx context.Context, mediaID int64) (i
 const createTeaching = `-- name: CreateTeaching :one
 INSERT INTO teachings (
     title, speaker, speaker_id, description, category, category_id, edition_id, year, day_number, position,
-    recorded_on, audio_id, duration_seconds, cover_id, published, published_at, created_by
+    series_id, part_number, recorded_on, audio_id, duration_seconds, cover_id, published, published_at, created_by
 )
 VALUES (
     $1, $2, $3, $4, $5,
     $6, $7, $8, $9, $10,
-    $11, $12, $13, $14,
-    $15, CASE WHEN $15::boolean THEN now() END, $16
+    $11, $12,
+    $13, $14, $15, $16,
+    $17, CASE WHEN $17::boolean THEN now() END, $18
 )
 RETURNING id
 `
@@ -210,6 +225,8 @@ type CreateTeachingParams struct {
 	Year            sql.NullInt16 `json:"year"`
 	DayNumber       sql.NullInt16 `json:"day_number"`
 	Position        int32         `json:"position"`
+	SeriesID        sql.NullInt64 `json:"series_id"`
+	PartNumber      sql.NullInt16 `json:"part_number"`
 	RecordedOn      sql.NullTime  `json:"recorded_on"`
 	AudioID         int64         `json:"audio_id"`
 	DurationSeconds int32         `json:"duration_seconds"`
@@ -230,6 +247,8 @@ func (q *Queries) CreateTeaching(ctx context.Context, arg CreateTeachingParams) 
 		arg.Year,
 		arg.DayNumber,
 		arg.Position,
+		arg.SeriesID,
+		arg.PartNumber,
 		arg.RecordedOn,
 		arg.AudioID,
 		arg.DurationSeconds,
@@ -339,6 +358,48 @@ func (q *Queries) CreateTeachingEdition(ctx context.Context, arg CreateTeachingE
 	return i, err
 }
 
+const createTeachingSeries = `-- name: CreateTeachingSeries :one
+INSERT INTO teaching_series (title, slug, description, category_id, speaker_id, cover_id)
+VALUES (
+    $1, $2, $3,
+    $4, $5, $6
+)
+RETURNING id, title, slug, description, category_id, speaker_id, cover_id, created_at, updated_at
+`
+
+type CreateTeachingSeriesParams struct {
+	Title       string        `json:"title"`
+	Slug        string        `json:"slug"`
+	Description string        `json:"description"`
+	CategoryID  sql.NullInt64 `json:"category_id"`
+	SpeakerID   sql.NullInt64 `json:"speaker_id"`
+	CoverID     sql.NullInt64 `json:"cover_id"`
+}
+
+func (q *Queries) CreateTeachingSeries(ctx context.Context, arg CreateTeachingSeriesParams) (TeachingSeries, error) {
+	row := q.db.QueryRowContext(ctx, createTeachingSeries,
+		arg.Title,
+		arg.Slug,
+		arg.Description,
+		arg.CategoryID,
+		arg.SpeakerID,
+		arg.CoverID,
+	)
+	var i TeachingSeries
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Slug,
+		&i.Description,
+		&i.CategoryID,
+		&i.SpeakerID,
+		&i.CoverID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const createTeachingSpeaker = `-- name: CreateTeachingSpeaker :one
 INSERT INTO teaching_speakers (name, slug, role, bio, photo_id)
 VALUES (
@@ -406,6 +467,17 @@ func (q *Queries) DeleteTeachingEdition(ctx context.Context, id int64) (int64, e
 	return id_2, err
 }
 
+const deleteTeachingSeries = `-- name: DeleteTeachingSeries :one
+DELETE FROM teaching_series WHERE id = $1 RETURNING id
+`
+
+func (q *Queries) DeleteTeachingSeries(ctx context.Context, id int64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, deleteTeachingSeries, id)
+	var id_2 int64
+	err := row.Scan(&id_2)
+	return id_2, err
+}
+
 const deleteTeachingSpeaker = `-- name: DeleteTeachingSpeaker :exec
 DELETE FROM teaching_speakers WHERE id = $1
 `
@@ -416,7 +488,7 @@ func (q *Queries) DeleteTeachingSpeaker(ctx context.Context, id int64) error {
 }
 
 const getTeaching = `-- name: GetTeaching :one
-SELECT id, title, speaker, description, category, recorded_on, audio_id, duration_seconds, cover_id, published, published_at, created_by, created_at, updated_at, notified_at, category_id, edition_id, year, day_number, position, search_text, speaker_id, audio_key, audio_type, audio_size, category_slug, category_name, edition_title, edition_theme, speaker_slug FROM teaching_details WHERE id = $1
+SELECT id, title, speaker, description, category, recorded_on, audio_id, duration_seconds, cover_id, published, published_at, created_by, created_at, updated_at, notified_at, category_id, edition_id, year, day_number, position, search_text, speaker_id, series_id, part_number, audio_key, audio_type, audio_size, category_slug, category_name, edition_title, edition_theme, speaker_slug, series_title, series_slug FROM teaching_details WHERE id = $1
 `
 
 func (q *Queries) GetTeaching(ctx context.Context, id int64) (TeachingDetail, error) {
@@ -445,6 +517,8 @@ func (q *Queries) GetTeaching(ctx context.Context, id int64) (TeachingDetail, er
 		&i.Position,
 		&i.SearchText,
 		&i.SpeakerID,
+		&i.SeriesID,
+		&i.PartNumber,
 		&i.AudioKey,
 		&i.AudioType,
 		&i.AudioSize,
@@ -453,6 +527,8 @@ func (q *Queries) GetTeaching(ctx context.Context, id int64) (TeachingDetail, er
 		&i.EditionTitle,
 		&i.EditionTheme,
 		&i.SpeakerSlug,
+		&i.SeriesTitle,
+		&i.SeriesSlug,
 	)
 	return i, err
 }
@@ -571,6 +647,48 @@ func (q *Queries) GetTeachingEdition(ctx context.Context, id int64) (TeachingEdi
 		&i.StartsOn,
 		&i.EndsOn,
 		&i.Venue,
+		&i.CoverID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getTeachingSeries = `-- name: GetTeachingSeries :one
+SELECT id, title, slug, description, category_id, speaker_id, cover_id, created_at, updated_at FROM teaching_series WHERE id = $1
+`
+
+func (q *Queries) GetTeachingSeries(ctx context.Context, id int64) (TeachingSeries, error) {
+	row := q.db.QueryRowContext(ctx, getTeachingSeries, id)
+	var i TeachingSeries
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Slug,
+		&i.Description,
+		&i.CategoryID,
+		&i.SpeakerID,
+		&i.CoverID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getTeachingSeriesBySlug = `-- name: GetTeachingSeriesBySlug :one
+SELECT id, title, slug, description, category_id, speaker_id, cover_id, created_at, updated_at FROM teaching_series WHERE slug = $1
+`
+
+func (q *Queries) GetTeachingSeriesBySlug(ctx context.Context, slug string) (TeachingSeries, error) {
+	row := q.db.QueryRowContext(ctx, getTeachingSeriesBySlug, slug)
+	var i TeachingSeries
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Slug,
+		&i.Description,
+		&i.CategoryID,
+		&i.SpeakerID,
 		&i.CoverID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -867,6 +985,75 @@ func (q *Queries) ListTeachingEditions(ctx context.Context, withDrafts bool) ([]
 	return items, nil
 }
 
+const listTeachingSeries = `-- name: ListTeachingSeries :many
+SELECT r.id, r.title, r.slug, r.description, r.category_id, r.speaker_id, r.cover_id, r.created_at, r.updated_at,
+       c.name AS category_name,
+       c.slug AS category_slug,
+       s.name AS speaker_name,
+       count(t.id)::int AS teaching_count
+FROM teaching_series r
+LEFT JOIN teaching_categories c ON c.id = r.category_id
+LEFT JOIN teaching_speakers s ON s.id = r.speaker_id
+LEFT JOIN teachings t ON t.series_id = r.id AND ($1::boolean OR t.published)
+GROUP BY r.id, c.name, c.slug, s.name
+ORDER BY r.created_at DESC, r.id DESC
+`
+
+type ListTeachingSeriesRow struct {
+	ID            int64          `json:"id"`
+	Title         string         `json:"title"`
+	Slug          string         `json:"slug"`
+	Description   string         `json:"description"`
+	CategoryID    sql.NullInt64  `json:"category_id"`
+	SpeakerID     sql.NullInt64  `json:"speaker_id"`
+	CoverID       sql.NullInt64  `json:"cover_id"`
+	CreatedAt     time.Time      `json:"created_at"`
+	UpdatedAt     time.Time      `json:"updated_at"`
+	CategoryName  sql.NullString `json:"category_name"`
+	CategorySlug  sql.NullString `json:"category_slug"`
+	SpeakerName   sql.NullString `json:"speaker_name"`
+	TeachingCount int32          `json:"teaching_count"`
+}
+
+// The series, the latest created first, with their category, their speaker
+// and how many messages each.
+func (q *Queries) ListTeachingSeries(ctx context.Context, withDrafts bool) ([]ListTeachingSeriesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTeachingSeries, withDrafts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTeachingSeriesRow{}
+	for rows.Next() {
+		var i ListTeachingSeriesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Slug,
+			&i.Description,
+			&i.CategoryID,
+			&i.SpeakerID,
+			&i.CoverID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.CategoryName,
+			&i.CategorySlug,
+			&i.SpeakerName,
+			&i.TeachingCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTeachingSpeakerFacets = `-- name: ListTeachingSpeakerFacets :many
 SELECT s.id, s.name, s.slug, count(t.id)::int AS count
 FROM teaching_speakers s
@@ -1011,25 +1198,28 @@ func (q *Queries) ListTeachingYears(ctx context.Context, withDrafts bool) ([]Lis
 }
 
 const listTeachingsFiltered = `-- name: ListTeachingsFiltered :many
-SELECT id, title, speaker, description, category, recorded_on, audio_id, duration_seconds, cover_id, published, published_at, created_by, created_at, updated_at, notified_at, category_id, edition_id, year, day_number, position, search_text, speaker_id, audio_key, audio_type, audio_size, category_slug, category_name, edition_title, edition_theme, speaker_slug
+SELECT id, title, speaker, description, category, recorded_on, audio_id, duration_seconds, cover_id, published, published_at, created_by, created_at, updated_at, notified_at, category_id, edition_id, year, day_number, position, search_text, speaker_id, series_id, part_number, audio_key, audio_type, audio_size, category_slug, category_name, edition_title, edition_theme, speaker_slug, series_title, series_slug
 FROM teaching_details t
 WHERE ($1::boolean OR t.published)
   AND ($2::bigint = 0 OR t.category_id = $2 OR t.category_id IN (
       SELECT sub.id FROM teaching_categories sub WHERE sub.parent_id = $2
   ))
   AND ($3::bigint = 0 OR t.edition_id = $3)
-  AND ($4::int = 0 OR t.year = $4::int)
-  AND ($5::int = 0 OR t.day_number = $5::int)
-  AND ($6::date IS NULL OR t.recorded_on >= $6::date)
-  AND ($7::date IS NULL OR t.recorded_on <= $7::date)
-  AND ($8::text = '' OR lower(public.unaccent(t.speaker)) LIKE '%' || $8::text || '%')
-  AND ($9::bigint = 0 OR t.speaker_id = $9)
-  AND ($10::text = '' OR NOT EXISTS (
+  AND ($4::bigint = 0 OR t.series_id = $4)
+  AND ($5::int = 0 OR t.year = $5::int)
+  AND ($6::int = 0 OR t.day_number = $6::int)
+  AND ($7::date IS NULL OR t.recorded_on >= $7::date)
+  AND ($8::date IS NULL OR t.recorded_on <= $8::date)
+  AND ($9::text = '' OR lower(public.unaccent(t.speaker)) LIKE '%' || $9::text || '%')
+  AND ($10::bigint = 0 OR t.speaker_id = $10)
+  AND ($11::text = '' OR NOT EXISTS (
       SELECT 1
-      FROM unnest(string_to_array($10::text, ' ')) AS word
+      FROM unnest(string_to_array($11::text, ' ')) AS word
       WHERE word <> '' AND t.search_text NOT LIKE '%' || word || '%'
   ))
 ORDER BY t.published DESC,
+         -- a series is heard in the order of its parts
+         CASE WHEN $4::bigint <> 0 THEN t.part_number END ASC NULLS LAST,
          t.year DESC NULLS LAST,
          t.day_number ASC NULLS LAST,
          t.position ASC,
@@ -1037,13 +1227,14 @@ ORDER BY t.published DESC,
          t.published_at DESC NULLS LAST,
          t.updated_at DESC,
          t.id DESC
-LIMIT $12 OFFSET $11
+LIMIT $13 OFFSET $12
 `
 
 type ListTeachingsFilteredParams struct {
 	WithDrafts bool         `json:"with_drafts"`
 	CategoryID int64        `json:"category_id"`
 	EditionID  int64        `json:"edition_id"`
+	SeriesID   int64        `json:"series_id"`
 	Year       int32        `json:"year"`
 	Day        int32        `json:"day"`
 	FromDate   sql.NullTime `json:"from_date"`
@@ -1064,6 +1255,7 @@ func (q *Queries) ListTeachingsFiltered(ctx context.Context, arg ListTeachingsFi
 		arg.WithDrafts,
 		arg.CategoryID,
 		arg.EditionID,
+		arg.SeriesID,
 		arg.Year,
 		arg.Day,
 		arg.FromDate,
@@ -1104,6 +1296,8 @@ func (q *Queries) ListTeachingsFiltered(ctx context.Context, arg ListTeachingsFi
 			&i.Position,
 			&i.SearchText,
 			&i.SpeakerID,
+			&i.SeriesID,
+			&i.PartNumber,
 			&i.AudioKey,
 			&i.AudioType,
 			&i.AudioSize,
@@ -1112,6 +1306,8 @@ func (q *Queries) ListTeachingsFiltered(ctx context.Context, arg ListTeachingsFi
 			&i.EditionTitle,
 			&i.EditionTheme,
 			&i.SpeakerSlug,
+			&i.SeriesTitle,
+			&i.SeriesSlug,
 		); err != nil {
 			return nil, err
 		}
@@ -1189,14 +1385,16 @@ SET title = $1,
     year = $8,
     day_number = $9,
     position = $10,
-    recorded_on = $11,
-    audio_id = $12,
-    duration_seconds = $13,
-    cover_id = $14,
-    published = $15,
-    published_at = CASE WHEN $15::boolean THEN COALESCE(published_at, now()) ELSE published_at END,
+    series_id = $11,
+    part_number = $12,
+    recorded_on = $13,
+    audio_id = $14,
+    duration_seconds = $15,
+    cover_id = $16,
+    published = $17,
+    published_at = CASE WHEN $17::boolean THEN COALESCE(published_at, now()) ELSE published_at END,
     updated_at = now()
-WHERE id = $16
+WHERE id = $18
 RETURNING id
 `
 
@@ -1211,6 +1409,8 @@ type UpdateTeachingParams struct {
 	Year            sql.NullInt16 `json:"year"`
 	DayNumber       sql.NullInt16 `json:"day_number"`
 	Position        int32         `json:"position"`
+	SeriesID        sql.NullInt64 `json:"series_id"`
+	PartNumber      sql.NullInt16 `json:"part_number"`
 	RecordedOn      sql.NullTime  `json:"recorded_on"`
 	AudioID         int64         `json:"audio_id"`
 	DurationSeconds int32         `json:"duration_seconds"`
@@ -1232,6 +1432,8 @@ func (q *Queries) UpdateTeaching(ctx context.Context, arg UpdateTeachingParams) 
 		arg.Year,
 		arg.DayNumber,
 		arg.Position,
+		arg.SeriesID,
+		arg.PartNumber,
 		arg.RecordedOn,
 		arg.AudioID,
 		arg.DurationSeconds,
@@ -1350,6 +1552,54 @@ func (q *Queries) UpdateTeachingEdition(ctx context.Context, arg UpdateTeachingE
 		&i.StartsOn,
 		&i.EndsOn,
 		&i.Venue,
+		&i.CoverID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateTeachingSeries = `-- name: UpdateTeachingSeries :one
+UPDATE teaching_series
+SET title = $1,
+    slug = $2,
+    description = $3,
+    category_id = $4,
+    speaker_id = $5,
+    cover_id = $6,
+    updated_at = now()
+WHERE id = $7
+RETURNING id, title, slug, description, category_id, speaker_id, cover_id, created_at, updated_at
+`
+
+type UpdateTeachingSeriesParams struct {
+	Title       string        `json:"title"`
+	Slug        string        `json:"slug"`
+	Description string        `json:"description"`
+	CategoryID  sql.NullInt64 `json:"category_id"`
+	SpeakerID   sql.NullInt64 `json:"speaker_id"`
+	CoverID     sql.NullInt64 `json:"cover_id"`
+	ID          int64         `json:"id"`
+}
+
+func (q *Queries) UpdateTeachingSeries(ctx context.Context, arg UpdateTeachingSeriesParams) (TeachingSeries, error) {
+	row := q.db.QueryRowContext(ctx, updateTeachingSeries,
+		arg.Title,
+		arg.Slug,
+		arg.Description,
+		arg.CategoryID,
+		arg.SpeakerID,
+		arg.CoverID,
+		arg.ID,
+	)
+	var i TeachingSeries
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Slug,
+		&i.Description,
+		&i.CategoryID,
+		&i.SpeakerID,
 		&i.CoverID,
 		&i.CreatedAt,
 		&i.UpdatedAt,

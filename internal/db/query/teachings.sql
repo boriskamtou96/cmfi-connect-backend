@@ -10,6 +10,7 @@ WHERE (sqlc.arg(with_drafts)::boolean OR t.published)
       SELECT sub.id FROM teaching_categories sub WHERE sub.parent_id = sqlc.arg(category_id)
   ))
   AND (sqlc.arg(edition_id)::bigint = 0 OR t.edition_id = sqlc.arg(edition_id))
+  AND (sqlc.arg(series_id)::bigint = 0 OR t.series_id = sqlc.arg(series_id))
   AND (sqlc.arg(year)::int = 0 OR t.year = sqlc.arg(year)::int)
   AND (sqlc.arg(day)::int = 0 OR t.day_number = sqlc.arg(day)::int)
   AND (sqlc.narg(from_date)::date IS NULL OR t.recorded_on >= sqlc.narg(from_date)::date)
@@ -22,6 +23,8 @@ WHERE (sqlc.arg(with_drafts)::boolean OR t.published)
       WHERE word <> '' AND t.search_text NOT LIKE '%' || word || '%'
   ))
 ORDER BY t.published DESC,
+         -- a series is heard in the order of its parts
+         CASE WHEN sqlc.arg(series_id)::bigint <> 0 THEN t.part_number END ASC NULLS LAST,
          t.year DESC NULLS LAST,
          t.day_number ASC NULLS LAST,
          t.position ASC,
@@ -39,6 +42,7 @@ WHERE (sqlc.arg(with_drafts)::boolean OR t.published)
       SELECT sub.id FROM teaching_categories sub WHERE sub.parent_id = sqlc.arg(category_id)
   ))
   AND (sqlc.arg(edition_id)::bigint = 0 OR t.edition_id = sqlc.arg(edition_id))
+  AND (sqlc.arg(series_id)::bigint = 0 OR t.series_id = sqlc.arg(series_id))
   AND (sqlc.arg(year)::int = 0 OR t.year = sqlc.arg(year)::int)
   AND (sqlc.arg(day)::int = 0 OR t.day_number = sqlc.arg(day)::int)
   AND (sqlc.narg(from_date)::date IS NULL OR t.recorded_on >= sqlc.narg(from_date)::date)
@@ -57,11 +61,12 @@ SELECT * FROM teaching_details WHERE id = $1;
 -- name: CreateTeaching :one
 INSERT INTO teachings (
     title, speaker, speaker_id, description, category, category_id, edition_id, year, day_number, position,
-    recorded_on, audio_id, duration_seconds, cover_id, published, published_at, created_by
+    series_id, part_number, recorded_on, audio_id, duration_seconds, cover_id, published, published_at, created_by
 )
 VALUES (
     sqlc.arg(title), sqlc.arg(speaker), sqlc.narg(speaker_id), sqlc.arg(description), sqlc.arg(category),
     sqlc.narg(category_id), sqlc.narg(edition_id), sqlc.narg(year), sqlc.narg(day_number), sqlc.arg(position),
+    sqlc.narg(series_id), sqlc.narg(part_number),
     sqlc.narg(recorded_on), sqlc.arg(audio_id), sqlc.arg(duration_seconds), sqlc.narg(cover_id),
     sqlc.arg(published), CASE WHEN sqlc.arg(published)::boolean THEN now() END, sqlc.narg(created_by)
 )
@@ -80,6 +85,8 @@ SET title = sqlc.arg(title),
     year = sqlc.narg(year),
     day_number = sqlc.narg(day_number),
     position = sqlc.arg(position),
+    series_id = sqlc.narg(series_id),
+    part_number = sqlc.narg(part_number),
     recorded_on = sqlc.narg(recorded_on),
     audio_id = sqlc.arg(audio_id),
     duration_seconds = sqlc.arg(duration_seconds),
@@ -301,3 +308,50 @@ WHERE edition_id = sqlc.arg(edition_id)
   AND (sqlc.arg(with_drafts)::boolean OR published)
 GROUP BY day_number
 ORDER BY day_number;
+
+-- name: ListTeachingSeries :many
+-- The series, the latest created first, with their category, their speaker
+-- and how many messages each.
+SELECT r.*,
+       c.name AS category_name,
+       c.slug AS category_slug,
+       s.name AS speaker_name,
+       count(t.id)::int AS teaching_count
+FROM teaching_series r
+LEFT JOIN teaching_categories c ON c.id = r.category_id
+LEFT JOIN teaching_speakers s ON s.id = r.speaker_id
+LEFT JOIN teachings t ON t.series_id = r.id AND (sqlc.arg(with_drafts)::boolean OR t.published)
+GROUP BY r.id, c.name, c.slug, s.name
+ORDER BY r.created_at DESC, r.id DESC;
+
+-- name: GetTeachingSeries :one
+SELECT * FROM teaching_series WHERE id = $1;
+
+-- name: GetTeachingSeriesBySlug :one
+SELECT * FROM teaching_series WHERE slug = $1;
+
+-- name: CreateTeachingSeries :one
+INSERT INTO teaching_series (title, slug, description, category_id, speaker_id, cover_id)
+VALUES (
+    sqlc.arg(title), sqlc.arg(slug), sqlc.arg(description),
+    sqlc.narg(category_id), sqlc.narg(speaker_id), sqlc.narg(cover_id)
+)
+RETURNING *;
+
+-- name: UpdateTeachingSeries :one
+UPDATE teaching_series
+SET title = sqlc.arg(title),
+    slug = sqlc.arg(slug),
+    description = sqlc.arg(description),
+    category_id = sqlc.narg(category_id),
+    speaker_id = sqlc.narg(speaker_id),
+    cover_id = sqlc.narg(cover_id),
+    updated_at = now()
+WHERE id = sqlc.arg(id)
+RETURNING *;
+
+-- name: DeleteTeachingSeries :one
+DELETE FROM teaching_series WHERE id = $1 RETURNING id;
+
+-- name: CountTeachingsInSeries :one
+SELECT count(*) FROM teachings WHERE series_id = $1;

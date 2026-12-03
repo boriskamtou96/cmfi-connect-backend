@@ -290,6 +290,11 @@ func (s *Server) SetupRouter() *gin.Engine {
 			admin.POST("/teaching-editions", s.createTeachingEdition)
 			admin.PUT("/teaching-editions/:id", s.updateTeachingEdition)
 			admin.DELETE("/teaching-editions/:id", s.deleteTeachingEdition)
+			// the series (« Les rencontres dynamiques… », parts 1 to 10)
+			admin.GET("/teaching-series", s.adminListTeachingSeries)
+			admin.POST("/teaching-series", s.createTeachingSeries)
+			admin.PUT("/teaching-series/:id", s.updateTeachingSeries)
+			admin.DELETE("/teaching-series/:id", s.deleteTeachingSeries)
 			// the speakers of the teachings
 			admin.GET("/speakers", s.adminListTeachingSpeakers)
 			admin.POST("/speakers", s.createTeachingSpeaker)
