@@ -652,6 +652,8 @@ type Teaching struct {
 	Position        int32         `json:"position"`
 	SearchText      string        `json:"search_text"`
 	SpeakerID       sql.NullInt64 `json:"speaker_id"`
+	SeriesID        sql.NullInt64 `json:"series_id"`
+	PartNumber      sql.NullInt16 `json:"part_number"`
 }
 
 type TeachingCategory struct {
@@ -692,6 +694,8 @@ type TeachingDetail struct {
 	Position        int32          `json:"position"`
 	SearchText      string         `json:"search_text"`
 	SpeakerID       sql.NullInt64  `json:"speaker_id"`
+	SeriesID        sql.NullInt64  `json:"series_id"`
+	PartNumber      sql.NullInt16  `json:"part_number"`
 	AudioKey        string         `json:"audio_key"`
 	AudioType       string         `json:"audio_type"`
 	AudioSize       int64          `json:"audio_size"`
@@ -700,6 +704,8 @@ type TeachingDetail struct {
 	EditionTitle    sql.NullString `json:"edition_title"`
 	EditionTheme    sql.NullString `json:"edition_theme"`
 	SpeakerSlug     sql.NullString `json:"speaker_slug"`
+	SeriesTitle     sql.NullString `json:"series_title"`
+	SeriesSlug      sql.NullString `json:"series_slug"`
 }
 
 type TeachingEdition struct {
@@ -714,6 +720,18 @@ type TeachingEdition struct {
 	CoverID    sql.NullInt64 `json:"cover_id"`
 	CreatedAt  time.Time     `json:"created_at"`
 	UpdatedAt  time.Time     `json:"updated_at"`
+}
+
+type TeachingSeries struct {
+	ID          int64         `json:"id"`
+	Title       string        `json:"title"`
+	Slug        string        `json:"slug"`
+	Description string        `json:"description"`
+	CategoryID  sql.NullInt64 `json:"category_id"`
+	SpeakerID   sql.NullInt64 `json:"speaker_id"`
+	CoverID     sql.NullInt64 `json:"cover_id"`
+	CreatedAt   time.Time     `json:"created_at"`
+	UpdatedAt   time.Time     `json:"updated_at"`
 }
 
 type TeachingSpeaker struct {

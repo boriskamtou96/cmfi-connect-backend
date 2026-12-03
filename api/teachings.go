@@ -40,6 +40,12 @@ type teachingEditionBrief struct {
 	Year  int32  `json:"year"`
 }
 
+type teachingSeriesBrief struct {
+	ID    int64  `json:"id"`
+	Title string `json:"title"`
+	Slug  string `json:"slug"`
+}
+
 type teachingResponse struct {
 	ID    int64  `json:"id"`
 	Title string `json:"title"`
@@ -60,6 +66,10 @@ type teachingResponse struct {
 	Position int32 `json:"position"`
 	// the annual edition ("Camp des jeunes 2026"), null when none
 	Edition *teachingEditionBrief `json:"edition"`
+	// the series ("Les rencontres dynamiques quotidiennes avec Dieu") and
+	// the part of it; null when none
+	Series     *teachingSeriesBrief `json:"series"`
+	PartNumber *int32               `json:"part_number"`
 	// "2024-08-15"; null when unknown
 	RecordedOn      *string               `json:"recorded_on"`
 	Audio           teachingAudioResponse `json:"audio"`
@@ -133,6 +143,14 @@ func toTeaching(row db.TeachingDetail, covers map[int64]mediaResponse) teachingR
 			Year:  int32(row.Year.Int16),
 		}
 	}
+	if row.SeriesID.Valid {
+		response.Series = &teachingSeriesBrief{
+			ID:    row.SeriesID.Int64,
+			Title: row.SeriesTitle.String,
+			Slug:  row.SeriesSlug.String,
+		}
+	}
+	response.PartNumber = nullInt16Ptr(row.PartNumber)
 	if row.RecordedOn.Valid {
 		day := row.RecordedOn.Time.Format(time.DateOnly)
 		response.RecordedOn = &day
@@ -165,6 +183,9 @@ type teachingsRequest struct {
 	Year int32 `form:"year"`
 	// one annual edition
 	EditionID int64 `form:"edition_id"`
+	// one series, by its id or its slug: its parts in order
+	SeriesID int64  `form:"series_id"`
+	Series   string `form:"series"`
 	// day 1, 2… of that edition (or of a category)
 	Day int32 `form:"day"`
 	// "2026-01-01"; messages recorded on or after
@@ -264,8 +285,19 @@ func (s *Server) teachings(c *gin.Context, withDrafts bool) {
 		return
 	}
 	limit, offset := req.limits()
-	// a category that doesn't exist answers nothing, not the whole list
-	if req.Category != "" && categoryID == 0 {
+	seriesID := req.SeriesID
+	if seriesID == 0 && strings.TrimSpace(req.Series) != "" {
+		series, err := s.store.GetTeachingSeriesBySlug(c, strings.TrimSpace(req.Series))
+		if err == nil {
+			seriesID = series.ID
+		} else if !errors.Is(err, sql.ErrNoRows) {
+			internalServerError(c, err)
+			return
+		}
+	}
+	// a category or a series that doesn't exist answers nothing, not the
+	// whole list
+	if (req.Category != "" && categoryID == 0) || (strings.TrimSpace(req.Series) != "" && seriesID == 0) {
 		paginatedApiResponse(c, http.StatusOK, []teachingResponse{}, MetaResponse{
 			Total: 0, Limit: limit, Offset: offset,
 		})
@@ -275,6 +307,7 @@ func (s *Server) teachings(c *gin.Context, withDrafts bool) {
 		WithDrafts: withDrafts,
 		CategoryID: categoryID,
 		EditionID:  req.EditionID,
+		SeriesID:   seriesID,
 		Year:       req.Year,
 		Day:        req.Day,
 		FromDate:   from,
@@ -292,6 +325,7 @@ func (s *Server) teachings(c *gin.Context, withDrafts bool) {
 		WithDrafts: params.WithDrafts,
 		CategoryID: params.CategoryID,
 		EditionID:  params.EditionID,
+		SeriesID:   params.SeriesID,
 		Year:       params.Year,
 		Day:        params.Day,
 		FromDate:   params.FromDate,
@@ -420,7 +454,9 @@ type teachingFacetsResponse struct {
 	Speakers   []teachingSpeakerFacet     `json:"speakers"`
 	Years      []teachingYearFacet        `json:"years"`
 	Editions   []teachingEditionFacet     `json:"editions"`
-	Days       []teachingDayFacet         `json:"days,omitempty"`
+	// the series of the published teachings, the latest first
+	Series []teachingSeriesResponse `json:"series"`
+	Days   []teachingDayFacet       `json:"days,omitempty"`
 }
 
 // GET /v1/teachings/facets?edition_id=: the values and counts of the filters,
@@ -453,7 +489,13 @@ func (s *Server) listTeachingFacets(c *gin.Context) {
 		internalServerError(c, err)
 		return
 	}
+	series, err := s.teachingSeriesList(c, false)
+	if err != nil {
+		internalServerError(c, err)
+		return
+	}
 	response := teachingFacetsResponse{
+		Series:     series,
 		Categories: teachingCategoryTree(categories),
 		Speakers:   make([]teachingSpeakerFacet, 0, len(speakers)),
 		Years:      make([]teachingYearFacet, 0, len(years)),
@@ -571,6 +613,9 @@ type saveTeachingRequest struct {
 	Year      *int32 `json:"year"`
 	DayNumber *int32 `json:"day_number"`
 	Position  int32  `json:"position"`
+	// a series and the part of it
+	SeriesID   *int64 `json:"series_id"`
+	PartNumber *int32 `json:"part_number"`
 	// "2024-08-15"; empty or null when unknown
 	RecordedOn      *string `json:"recorded_on"`
 	AudioID         int64   `json:"audio_id"`
@@ -592,6 +637,8 @@ type checkedTeachingValues struct {
 	Year         sql.NullInt16
 	DayNumber    sql.NullInt16
 	Position     int32
+	SeriesID     sql.NullInt64
+	PartNumber   sql.NullInt16
 	CategoryName string
 }
 
@@ -677,6 +724,33 @@ func (s *Server) checkedTeaching(c *gin.Context, req *saveTeachingRequest) (chec
 	if category.ID != 0 {
 		values.CategoryID = sql.NullInt64{Int64: category.ID, Valid: true}
 		req.Category = category.Name
+	}
+
+	// the series, if chosen: its category when none is given
+	if req.SeriesID != nil && *req.SeriesID != 0 {
+		series, err := s.store.GetTeachingSeries(c, *req.SeriesID)
+		if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return values, errors.New("series_id: unknown series")
+			}
+			return values, err
+		}
+		values.SeriesID = sql.NullInt64{Int64: series.ID, Valid: true}
+		if category.ID == 0 && series.CategoryID.Valid {
+			row, err := s.store.GetTeachingCategory(c, series.CategoryID.Int64)
+			if err != nil {
+				return values, err
+			}
+			category = row
+			values.CategoryID = sql.NullInt64{Int64: category.ID, Valid: true}
+			req.Category = category.Name
+		}
+	}
+	if req.PartNumber != nil && *req.PartNumber != 0 {
+		if *req.PartNumber < 1 || *req.PartNumber > 1000 {
+			return values, errors.New("part_number: 1 to 1000")
+		}
+		values.PartNumber = sql.NullInt16{Int16: int16(*req.PartNumber), Valid: true}
 	}
 
 	// the annual edition, if chosen
@@ -790,6 +864,8 @@ func (s *Server) createTeaching(c *gin.Context) {
 		Year:            values.Year,
 		DayNumber:       values.DayNumber,
 		Position:        values.Position,
+		SeriesID:        values.SeriesID,
+		PartNumber:      values.PartNumber,
 		RecordedOn:      values.RecordedOn,
 		AudioID:         req.AudioID,
 		DurationSeconds: req.DurationSeconds,
@@ -848,6 +924,8 @@ func (s *Server) updateTeaching(c *gin.Context) {
 		Year:            values.Year,
 		DayNumber:       values.DayNumber,
 		Position:        values.Position,
+		SeriesID:        values.SeriesID,
+		PartNumber:      values.PartNumber,
 		RecordedOn:      values.RecordedOn,
 		AudioID:         req.AudioID,
 		DurationSeconds: req.DurationSeconds,

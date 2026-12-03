@@ -109,6 +109,7 @@ type Querier interface {
 	CountTeachingsFiltered(ctx context.Context, arg CountTeachingsFilteredParams) (int64, error)
 	CountTeachingsInCategory(ctx context.Context, categoryID sql.NullInt64) (int64, error)
 	CountTeachingsInEdition(ctx context.Context, editionID sql.NullInt64) (int64, error)
+	CountTeachingsInSeries(ctx context.Context, seriesID sql.NullInt64) (int64, error)
 	CountTeachingsOfSpeaker(ctx context.Context, speakerID sql.NullInt64) (int64, error)
 	// A sound or a cover still used by another teaching is kept.
 	CountTeachingsWithMedia(ctx context.Context, mediaID int64) (int64, error)
@@ -159,6 +160,7 @@ type Querier interface {
 	CreateTeaching(ctx context.Context, arg CreateTeachingParams) (int64, error)
 	CreateTeachingCategory(ctx context.Context, arg CreateTeachingCategoryParams) (TeachingCategory, error)
 	CreateTeachingEdition(ctx context.Context, arg CreateTeachingEditionParams) (TeachingEdition, error)
+	CreateTeachingSeries(ctx context.Context, arg CreateTeachingSeriesParams) (TeachingSeries, error)
 	CreateTeachingSpeaker(ctx context.Context, arg CreateTeachingSpeakerParams) (TeachingSpeaker, error)
 	CreateUserAuthority(ctx context.Context, arg CreateUserAuthorityParams) (Authority, error)
 	CreateUserIdentity(ctx context.Context, arg CreateUserIdentityParams) error
@@ -202,6 +204,7 @@ type Querier interface {
 	DeleteSoul(ctx context.Context, arg DeleteSoulParams) error
 	DeleteTeaching(ctx context.Context, id int64) (DeleteTeachingRow, error)
 	DeleteTeachingEdition(ctx context.Context, id int64) (int64, error)
+	DeleteTeachingSeries(ctx context.Context, id int64) (int64, error)
 	DeleteTeachingSpeaker(ctx context.Context, id int64) error
 	DeleteUser(ctx context.Context, id int64) error
 	// Before the account: its personal items can't go while entries use them.
@@ -281,6 +284,8 @@ type Querier interface {
 	GetTeachingCategoryBySlug(ctx context.Context, slug string) (TeachingCategory, error)
 	GetTeachingCategoryBySlugAny(ctx context.Context, slug string) (TeachingCategory, error)
 	GetTeachingEdition(ctx context.Context, id int64) (TeachingEdition, error)
+	GetTeachingSeries(ctx context.Context, id int64) (TeachingSeries, error)
+	GetTeachingSeriesBySlug(ctx context.Context, slug string) (TeachingSeries, error)
 	GetTeachingSpeaker(ctx context.Context, id int64) (TeachingSpeaker, error)
 	// An active speaker, accents and case left aside.
 	GetTeachingSpeakerByName(ctx context.Context, name string) (TeachingSpeaker, error)
@@ -485,6 +490,9 @@ type Querier interface {
 	ListTeachingCategoryCounts(ctx context.Context, withDrafts bool) ([]ListTeachingCategoryCountsRow, error)
 	ListTeachingDays(ctx context.Context, arg ListTeachingDaysParams) ([]ListTeachingDaysRow, error)
 	ListTeachingEditions(ctx context.Context, withDrafts bool) ([]ListTeachingEditionsRow, error)
+	// The series, the latest created first, with their category, their speaker
+	// and how many messages each.
+	ListTeachingSeries(ctx context.Context, withDrafts bool) ([]ListTeachingSeriesRow, error)
 	// The speakers the published teachings name, for the filter of the apps.
 	ListTeachingSpeakerFacets(ctx context.Context, withDrafts bool) ([]ListTeachingSpeakerFacetsRow, error)
 	// The admins' speakers, archived ones too, with how many teachings each.
@@ -620,6 +628,7 @@ type Querier interface {
 	UpdateTeaching(ctx context.Context, arg UpdateTeachingParams) (int64, error)
 	UpdateTeachingCategory(ctx context.Context, arg UpdateTeachingCategoryParams) (TeachingCategory, error)
 	UpdateTeachingEdition(ctx context.Context, arg UpdateTeachingEditionParams) (TeachingEdition, error)
+	UpdateTeachingSeries(ctx context.Context, arg UpdateTeachingSeriesParams) (TeachingSeries, error)
 	UpdateTeachingSpeaker(ctx context.Context, arg UpdateTeachingSpeakerParams) (TeachingSpeaker, error)
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error)
 	// A password the member chose (SMS code, settings, after a temporary one).
