@@ -76,11 +76,25 @@ func (q *Queries) ArchiveTeachingSpeaker(ctx context.Context, arg ArchiveTeachin
 	return i, err
 }
 
+const countTeachingCategoryChildren = `-- name: CountTeachingCategoryChildren :one
+SELECT count(*) FROM teaching_categories WHERE parent_id = $1
+`
+
+// The sub-categories of a category: one that has some can't go under another.
+func (q *Queries) CountTeachingCategoryChildren(ctx context.Context, parentID sql.NullInt64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countTeachingCategoryChildren, parentID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countTeachingsFiltered = `-- name: CountTeachingsFiltered :one
 SELECT count(*)
 FROM teaching_details t
 WHERE ($1::boolean OR t.published)
-  AND ($2::bigint = 0 OR t.category_id = $2)
+  AND ($2::bigint = 0 OR t.category_id = $2 OR t.category_id IN (
+      SELECT sub.id FROM teaching_categories sub WHERE sub.parent_id = $2
+  ))
   AND ($3::bigint = 0 OR t.edition_id = $3)
   AND ($4::int = 0 OR t.year = $4::int)
   AND ($5::int = 0 OR t.day_number = $5::int)
@@ -699,21 +713,24 @@ func (q *Queries) ListTeachingCategories(ctx context.Context, arg ListTeachingCa
 }
 
 const listTeachingCategoryCounts = `-- name: ListTeachingCategoryCounts :many
-SELECT c.id, c.name, c.slug, count(t.id)::int AS count
+SELECT c.id, c.name, c.slug, c.parent_id, count(t.id)::int AS count
 FROM teaching_categories c
-JOIN teachings t ON t.category_id = c.id AND ($1::boolean OR t.published)
+LEFT JOIN teachings t ON t.category_id = c.id AND ($1::boolean OR t.published)
 WHERE c.archived_at IS NULL
 GROUP BY c.id
 ORDER BY c.position, lower(c.name)
 `
 
 type ListTeachingCategoryCountsRow struct {
-	ID    int64  `json:"id"`
-	Name  string `json:"name"`
-	Slug  string `json:"slug"`
-	Count int32  `json:"count"`
+	ID       int64         `json:"id"`
+	Name     string        `json:"name"`
+	Slug     string        `json:"slug"`
+	ParentID sql.NullInt64 `json:"parent_id"`
+	Count    int32         `json:"count"`
 }
 
+// Every active category with its own teachings; the API adds those of the
+// sub-categories to their parent and drops the empty ones.
 func (q *Queries) ListTeachingCategoryCounts(ctx context.Context, withDrafts bool) ([]ListTeachingCategoryCountsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listTeachingCategoryCounts, withDrafts)
 	if err != nil {
@@ -727,6 +744,7 @@ func (q *Queries) ListTeachingCategoryCounts(ctx context.Context, withDrafts boo
 			&i.ID,
 			&i.Name,
 			&i.Slug,
+			&i.ParentID,
 			&i.Count,
 		); err != nil {
 			return nil, err
@@ -996,7 +1014,9 @@ const listTeachingsFiltered = `-- name: ListTeachingsFiltered :many
 SELECT id, title, speaker, description, category, recorded_on, audio_id, duration_seconds, cover_id, published, published_at, created_by, created_at, updated_at, notified_at, category_id, edition_id, year, day_number, position, search_text, speaker_id, audio_key, audio_type, audio_size, category_slug, category_name, edition_title, edition_theme, speaker_slug
 FROM teaching_details t
 WHERE ($1::boolean OR t.published)
-  AND ($2::bigint = 0 OR t.category_id = $2)
+  AND ($2::bigint = 0 OR t.category_id = $2 OR t.category_id IN (
+      SELECT sub.id FROM teaching_categories sub WHERE sub.parent_id = $2
+  ))
   AND ($3::bigint = 0 OR t.edition_id = $3)
   AND ($4::int = 0 OR t.year = $4::int)
   AND ($5::int = 0 OR t.day_number = $5::int)
@@ -1036,8 +1056,9 @@ type ListTeachingsFilteredParams struct {
 }
 
 // Une page d'enseignements, les publiés d'abord, les messages les plus
-// récents en premier. La recherche, la catégorie, l'orateur, l'année et le
-// jour sont filtrés en base: la pagination et le total restent justes.
+// récents en premier. La recherche, la catégorie (et ses sous-catégories),
+// l'orateur, l'année et le jour sont filtrés en base: la pagination et le
+// total restent justes.
 func (q *Queries) ListTeachingsFiltered(ctx context.Context, arg ListTeachingsFilteredParams) ([]TeachingDetail, error) {
 	rows, err := q.db.QueryContext(ctx, listTeachingsFiltered,
 		arg.WithDrafts,

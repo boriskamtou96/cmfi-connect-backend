@@ -160,6 +160,19 @@ func (s *Server) checkedTeachingCategory(c *gin.Context, req *saveTeachingCatego
 		if parent.ArchivedAt.Valid {
 			return "", errors.New("parent_id: this category is archived")
 		}
+		// one level only: UMPJ › Louange, never deeper
+		if parent.ParentID.Valid {
+			return "", errors.New("parent_id: this category is already a sub-category")
+		}
+		if id != 0 {
+			children, err := s.store.CountTeachingCategoryChildren(c, sql.NullInt64{Int64: id, Valid: true})
+			if err != nil {
+				return "", err
+			}
+			if children > 0 {
+				return "", errors.New("parent_id: this category has sub-categories")
+			}
+		}
 	} else {
 		req.ParentID = nil
 	}

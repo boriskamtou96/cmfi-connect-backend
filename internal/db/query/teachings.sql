@@ -1,11 +1,14 @@
 -- name: ListTeachingsFiltered :many
 -- Une page d'enseignements, les publiés d'abord, les messages les plus
--- récents en premier. La recherche, la catégorie, l'orateur, l'année et le
--- jour sont filtrés en base: la pagination et le total restent justes.
+-- récents en premier. La recherche, la catégorie (et ses sous-catégories),
+-- l'orateur, l'année et le jour sont filtrés en base: la pagination et le
+-- total restent justes.
 SELECT *
 FROM teaching_details t
 WHERE (sqlc.arg(with_drafts)::boolean OR t.published)
-  AND (sqlc.arg(category_id)::bigint = 0 OR t.category_id = sqlc.arg(category_id))
+  AND (sqlc.arg(category_id)::bigint = 0 OR t.category_id = sqlc.arg(category_id) OR t.category_id IN (
+      SELECT sub.id FROM teaching_categories sub WHERE sub.parent_id = sqlc.arg(category_id)
+  ))
   AND (sqlc.arg(edition_id)::bigint = 0 OR t.edition_id = sqlc.arg(edition_id))
   AND (sqlc.arg(year)::int = 0 OR t.year = sqlc.arg(year)::int)
   AND (sqlc.arg(day)::int = 0 OR t.day_number = sqlc.arg(day)::int)
@@ -32,7 +35,9 @@ LIMIT sqlc.arg(lim) OFFSET sqlc.arg(off);
 SELECT count(*)
 FROM teaching_details t
 WHERE (sqlc.arg(with_drafts)::boolean OR t.published)
-  AND (sqlc.arg(category_id)::bigint = 0 OR t.category_id = sqlc.arg(category_id))
+  AND (sqlc.arg(category_id)::bigint = 0 OR t.category_id = sqlc.arg(category_id) OR t.category_id IN (
+      SELECT sub.id FROM teaching_categories sub WHERE sub.parent_id = sqlc.arg(category_id)
+  ))
   AND (sqlc.arg(edition_id)::bigint = 0 OR t.edition_id = sqlc.arg(edition_id))
   AND (sqlc.arg(year)::int = 0 OR t.year = sqlc.arg(year)::int)
   AND (sqlc.arg(day)::int = 0 OR t.day_number = sqlc.arg(day)::int)
@@ -194,12 +199,18 @@ DELETE FROM teaching_editions WHERE id = $1 RETURNING id;
 SELECT count(*) FROM teachings WHERE edition_id = $1;
 
 -- name: ListTeachingCategoryCounts :many
-SELECT c.id, c.name, c.slug, count(t.id)::int AS count
+-- Every active category with its own teachings; the API adds those of the
+-- sub-categories to their parent and drops the empty ones.
+SELECT c.id, c.name, c.slug, c.parent_id, count(t.id)::int AS count
 FROM teaching_categories c
-JOIN teachings t ON t.category_id = c.id AND (sqlc.arg(with_drafts)::boolean OR t.published)
+LEFT JOIN teachings t ON t.category_id = c.id AND (sqlc.arg(with_drafts)::boolean OR t.published)
 WHERE c.archived_at IS NULL
 GROUP BY c.id
 ORDER BY c.position, lower(c.name);
+
+-- name: CountTeachingCategoryChildren :one
+-- The sub-categories of a category: one that has some can't go under another.
+SELECT count(*) FROM teaching_categories WHERE parent_id = $1;
 
 -- name: ListTeachingSpeakerFacets :many
 -- The speakers the published teachings name, for the filter of the apps.

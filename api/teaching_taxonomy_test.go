@@ -3,6 +3,7 @@ package api
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -124,4 +125,77 @@ func TestTeachingsAreFilteredByCategoryYearAndDay(t *testing.T) {
 	conflict := send(t, router, http.MethodDelete, admin.Token,
 		fmt.Sprintf("/v1/admin/teaching-editions/%d", edition.ID), nil)
 	require.Equal(t, http.StatusConflict, conflict.Code)
+}
+
+func TestASubCategoryIsFoundUnderItsParent(t *testing.T) {
+	router := newTestRouter(t)
+	admin := staffAdmin(t, router)
+	member := registerMember(t, router, nil)
+
+	newCategory := func(body map[string]any) adminTeachingCategoryResponse {
+		created := send(t, router, http.MethodPost, admin.Token, "/v1/admin/teaching-categories", body)
+		require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+		return decode[adminTeachingCategoryResponse](t, created)
+	}
+	name := "Université " + uniqueName()
+	parent := newCategory(map[string]any{"name": name})
+	praise := newCategory(map[string]any{"name": "Louange " + uniqueName(), "parent_id": parent.ID})
+	prayer := newCategory(map[string]any{"name": "Prière " + uniqueName(), "parent_id": parent.ID})
+	require.Equal(t, parent.ID, *praise.ParentID)
+
+	// one level only: no sub-category under a sub-category, and a category
+	// that holds some can't go under another
+	deeper := send(t, router, http.MethodPost, admin.Token, "/v1/admin/teaching-categories",
+		map[string]any{"name": "Plus bas " + uniqueName(), "parent_id": praise.ID})
+	require.Equal(t, http.StatusBadRequest, deeper.Code, deeper.Body.String())
+	other := newCategory(map[string]any{"name": "Autre " + uniqueName()})
+	moved := send(t, router, http.MethodPut, admin.Token,
+		fmt.Sprintf("/v1/admin/teaching-categories/%d", parent.ID), map[string]any{"name": name, "parent_id": other.ID})
+	require.Equal(t, http.StatusBadRequest, moved.Code, moved.Body.String())
+
+	audio := decode[teachingAudioResponse](t, uploadAudio(t, router, admin.Token, "louange.mp3", mp3Bytes))
+	sung := createTeachingFor(t, router, admin.Token, map[string]any{
+		"title": "Le sacrifice de louange", "category_id": praise.ID, "published": true, "audio_id": audio.ID,
+	})
+	createTeachingFor(t, router, admin.Token, map[string]any{
+		"title": "Les ministres de prière", "category_id": prayer.ID, "published": true, "audio_id": audio.ID,
+	})
+	createTeachingFor(t, router, admin.Token, map[string]any{
+		"title": "Introduction", "category_id": parent.ID, "published": true, "audio_id": audio.ID,
+	})
+	// the apps show "Université · Louange"
+	require.Equal(t, name+" · "+praise.Name, sung.Category)
+	require.Equal(t, praise.Slug, sung.CategorySlug)
+
+	// the parent holds its sub-categories; a sub-category only its own
+	require.Equal(t, int64(3), listedTeachings(t, router, member.Token, "?category="+parent.Slug).Meta.Total)
+	onlyPraise := listedTeachings(t, router, member.Token, "?category="+praise.Slug)
+	require.Equal(t, int64(1), onlyPraise.Meta.Total)
+	require.Equal(t, sung.ID, onlyPraise.Content[0].ID)
+	// the parent's name finds them too
+	require.Equal(t, int64(1), listedTeachings(t, router, member.Token,
+		"?category="+parent.Slug+"&search="+url.QueryEscape("sacrifice "+name)).Meta.Total)
+
+	// the chips: the parent with all three, its sub-categories inside
+	categories := send(t, router, http.MethodGet, member.Token, "/v1/teachings/categories", nil)
+	require.Equal(t, http.StatusOK, categories.Code)
+	var found *teachingCategoryResponse
+	for _, one := range decode[[]teachingCategoryResponse](t, categories) {
+		require.NotEqual(t, praise.ID, one.ID, "a sub-category stays inside its parent")
+		if one.ID == parent.ID {
+			found = &one
+		}
+	}
+	require.NotNil(t, found)
+	require.Equal(t, 3, found.Count)
+	require.Len(t, found.Children, 2)
+	require.Equal(t, praise.ID, found.Children[0].ID)
+	require.Equal(t, 1, found.Children[0].Count)
+
+	// the parent renamed: the label of its sub-categories' teachings follows
+	renamed := send(t, router, http.MethodPut, admin.Token,
+		fmt.Sprintf("/v1/admin/teaching-categories/%d", parent.ID), map[string]any{"name": name + " bis"})
+	require.Equal(t, http.StatusOK, renamed.Code, renamed.Body.String())
+	require.Equal(t, name+" bis · "+praise.Name,
+		listedTeachings(t, router, member.Token, "?category="+praise.Slug).Content[0].Category)
 }
