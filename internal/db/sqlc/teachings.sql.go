@@ -922,11 +922,13 @@ func (q *Queries) ListTeachingDays(ctx context.Context, arg ListTeachingDaysPara
 }
 
 const listTeachingEditions = `-- name: ListTeachingEditions :many
-SELECT e.id, e.category_id, e.year, e.title, e.theme, e.starts_on, e.ends_on, e.venue, e.cover_id, e.created_at, e.updated_at, c.name AS category_name, c.slug AS category_slug, count(t.id)::int AS teaching_count
+SELECT e.id, e.category_id, e.year, e.title, e.theme, e.starts_on, e.ends_on, e.venue, e.cover_id, e.created_at, e.updated_at, concat_ws(' · ', p.name, c.name)::text AS category_name, c.slug AS category_slug,
+       count(t.id)::int AS teaching_count
 FROM teaching_editions e
 JOIN teaching_categories c ON c.id = e.category_id
+LEFT JOIN teaching_categories p ON p.id = c.parent_id
 LEFT JOIN teachings t ON t.edition_id = e.id AND ($1::boolean OR t.published)
-GROUP BY e.id, c.name, c.slug, c.position
+GROUP BY e.id, c.name, c.slug, c.position, p.name
 ORDER BY e.year DESC, c.position, lower(c.name)
 `
 
@@ -947,6 +949,7 @@ type ListTeachingEditionsRow struct {
 	TeachingCount int32         `json:"teaching_count"`
 }
 
+// category_name: "UMPJ · Louange" for an edition of a sub-category.
 func (q *Queries) ListTeachingEditions(ctx context.Context, withDrafts bool) ([]ListTeachingEditionsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listTeachingEditions, withDrafts)
 	if err != nil {

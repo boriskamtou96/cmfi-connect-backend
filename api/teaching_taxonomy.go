@@ -436,7 +436,7 @@ func (s *Server) teachingEditionByID(c *gin.Context, status int, id int64) {
 	response := teachingEditionResponse{
 		ID:           row.ID,
 		CategoryID:   row.CategoryID,
-		CategoryName: category.Name,
+		CategoryName: s.teachingCategoryLabel(c, category),
 		CategorySlug: category.Slug,
 		Year:         int32(row.Year),
 		Title:        row.Title,
@@ -470,6 +470,19 @@ type saveTeachingEditionRequest struct {
 	CoverID    *int64  `json:"cover_id"`
 }
 
+// teachingCategoryLabel: "UMPJ · Louange" for a sub-category, its name
+// for a main one (or when its parent can't be read).
+func (s *Server) teachingCategoryLabel(c *gin.Context, category db.TeachingCategory) string {
+	if !category.ParentID.Valid {
+		return category.Name
+	}
+	parent, err := s.store.GetTeachingCategory(c, category.ParentID.Int64)
+	if err != nil {
+		return category.Name
+	}
+	return parent.Name + " · " + category.Name
+}
+
 func (s *Server) checkedTeachingEdition(c *gin.Context, req *saveTeachingEditionRequest) (starts, ends sql.NullTime, cover sql.NullInt64, err error) {
 	req.Title = strings.TrimSpace(req.Title)
 	req.Theme = strings.TrimSpace(req.Theme)
@@ -494,7 +507,8 @@ func (s *Server) checkedTeachingEdition(c *gin.Context, req *saveTeachingEdition
 		return starts, ends, cover, err
 	}
 	if req.Title == "" {
-		req.Title = fmt.Sprintf("%s %d", category.Name, req.Year)
+		// "UMPJ · Louange 2026": a course of the UMPJ says whose it is
+		req.Title = fmt.Sprintf("%s %d", s.teachingCategoryLabel(c, category), req.Year)
 	}
 	if req.StartsOn != nil && strings.TrimSpace(*req.StartsOn) != "" {
 		day, err := time.Parse(time.DateOnly, strings.TrimSpace(*req.StartsOn))
