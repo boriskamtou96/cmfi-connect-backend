@@ -2,6 +2,7 @@ package api
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -29,6 +30,21 @@ var financeCurrencies = map[string]int{
 }
 
 var financeKinds = []string{"income", "tithe", "offering", "expense", "saving", "withdrawal"}
+
+// financeCategories: what an envelope can be for (the app names them, and
+// gives its advice from them).
+var financeCategories = []string{"housing", "food", "transport", "utilities", "health",
+	"education", "family", "clothing", "leisure", "other"}
+
+// financeNow is the clock of Mes finances (a test sets it).
+var financeNow = time.Now
+
+// financeThisMonth is the 1st of the current month (UTC): where a share
+// that changes starts to decide, the months before keeping their amounts.
+func financeThisMonth() time.Time {
+	now := financeNow().UTC()
+	return time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
+}
 
 const (
 	maxFinanceAmount   = 1_000_000_000_000
@@ -63,6 +79,17 @@ func checkEnvelopeName(name string) (string, error) {
 	return name, nil
 }
 
+// checkEnvelopeCategory: one of financeCategories, or none.
+func checkEnvelopeCategory(category *string) (sql.NullString, error) {
+	if category == nil || *category == "" {
+		return sql.NullString{}, nil
+	}
+	if !slices.Contains(financeCategories, *category) {
+		return sql.NullString{}, fmt.Errorf("category: one of %s", strings.Join(financeCategories, ", "))
+	}
+	return sql.NullString{String: *category, Valid: true}, nil
+}
+
 // pathID reads the id named [name] in the path; 404 when it isn't one.
 func pathID(c *gin.Context, name, resource string) (int64, bool) {
 	id, err := strconv.ParseInt(c.Param(name), 10, 64)
@@ -85,13 +112,30 @@ type financeProfileBody struct {
 	TitheCommitment    bool   `json:"tithe_commitment"`
 	OfferingCommitment bool   `json:"offering_commitment"`
 	SavingsPercent     *int32 `json:"savings_percent"`
-	HasSavings         bool   `json:"has_savings"`
-	SavingsStart       int64  `json:"savings_start"`
-	InDebt             bool   `json:"in_debt"`
-	DebtSteps          []bool `json:"debt_steps"`
+	// the part of the incomes given as offerings (the tithe is always a tenth)
+	OfferingPercent *int32 `json:"offering_percent"`
+	HasSavings      bool   `json:"has_savings"`
+	SavingsStart    int64  `json:"savings_start"`
+	InDebt          bool   `json:"in_debt"`
+	DebtSteps       []bool `json:"debt_steps"`
 	// the envelopes to start with (in the member's language), used only while
 	// they have none
-	StarterEnvelopes []string `json:"starter_envelopes,omitempty"`
+	StarterEnvelopes []starterEnvelope `json:"starter_envelopes,omitempty"`
+}
+
+// starterEnvelope: an envelope to start with, and what it is for. An app of
+// before sends its name alone.
+type starterEnvelope struct {
+	Name     string  `json:"name"`
+	Category *string `json:"category"`
+}
+
+func (e *starterEnvelope) UnmarshalJSON(data []byte) error {
+	if len(data) > 0 && data[0] == '"' {
+		return json.Unmarshal(data, &e.Name)
+	}
+	type plain starterEnvelope
+	return json.Unmarshal(data, (*plain)(e))
 }
 
 type financeProfileResponse struct {
@@ -100,6 +144,7 @@ type financeProfileResponse struct {
 	TitheCommitment    bool      `json:"tithe_commitment"`
 	OfferingCommitment bool      `json:"offering_commitment"`
 	SavingsPercent     *int32    `json:"savings_percent"`
+	OfferingPercent    *int32    `json:"offering_percent"`
 	HasSavings         bool      `json:"has_savings"`
 	SavingsStart       int64     `json:"savings_start"`
 	InDebt             bool      `json:"in_debt"`
@@ -118,6 +163,10 @@ func toFinanceProfileResponse(profile db.FinanceProfile) financeProfileResponse 
 	if profile.SavingsPercent.Valid {
 		percent := int32(profile.SavingsPercent.Int16)
 		response.SavingsPercent = &percent
+	}
+	if profile.OfferingPercent.Valid {
+		percent := int32(profile.OfferingPercent.Int16)
+		response.OfferingPercent = &percent
 	}
 	return response
 }
@@ -138,6 +187,12 @@ func (body financeProfileBody) params(userID int64) (db.UpsertFinanceProfilePara
 		}
 		params.SavingsPercent = sql.NullInt16{Int16: int16(*body.SavingsPercent), Valid: true}
 	}
+	if body.OfferingPercent != nil {
+		if *body.OfferingPercent < 0 || *body.OfferingPercent > 100 {
+			return params, fmt.Errorf("offering_percent: 0 to 100")
+		}
+		params.OfferingPercent = sql.NullInt16{Int16: int16(*body.OfferingPercent), Valid: true}
+	}
 	if body.SavingsStart < 0 || body.SavingsStart > maxFinanceAmount {
 		return params, fmt.Errorf("savings_start: 0 to %d", int64(maxFinanceAmount))
 	}
@@ -150,8 +205,11 @@ func (body financeProfileBody) params(userID int64) (db.UpsertFinanceProfilePara
 	if len(body.StarterEnvelopes) > maxStarterEnvelope {
 		return params, fmt.Errorf("starter_envelopes: %d at most", maxStarterEnvelope)
 	}
-	for _, name := range body.StarterEnvelopes {
-		if _, err := checkEnvelopeName(name); err != nil {
+	for _, envelope := range body.StarterEnvelopes {
+		if _, err := checkEnvelopeName(envelope.Name); err != nil {
+			return params, fmt.Errorf("starter_envelopes: %w", err)
+		}
+		if _, err := checkEnvelopeCategory(envelope.Category); err != nil {
 			return params, fmt.Errorf("starter_envelopes: %w", err)
 		}
 	}
@@ -215,9 +273,10 @@ func (s *Server) saveFinanceProfile(c *gin.Context) {
 			return
 		}
 		if len(envelopes) == 0 {
-			for _, name := range body.StarterEnvelopes {
-				name, _ = checkEnvelopeName(name)
-				if _, err := s.store.CreateFinanceEnvelope(c, db.CreateFinanceEnvelopeParams{UserID: userID, Name: name}); err != nil {
+			for _, starter := range body.StarterEnvelopes {
+				name, _ := checkEnvelopeName(starter.Name)
+				category, _ := checkEnvelopeCategory(starter.Category)
+				if _, err := s.store.CreateFinanceEnvelope(c, db.CreateFinanceEnvelopeParams{UserID: userID, Name: name, Category: category}); err != nil {
 					internalServerError(c, err)
 					return
 				}
@@ -391,19 +450,77 @@ func (s *Server) deleteFinanceEntry(c *gin.Context) {
 
 // ——— the envelopes and their budgets ———
 
+// financeEnvelopeBody: the whole envelope, as it must be. Its share of the
+// month is a percent of the incomes or a fixed amount, never both; without
+// one it is planned by hand.
 type financeEnvelopeBody struct {
-	Name     string `json:"name"`
-	Position int32  `json:"position"`
+	Name         string  `json:"name"`
+	Position     int32   `json:"position"`
+	Category     *string `json:"category"`
+	SharePercent *int32  `json:"share_percent"`
+	ShareAmount  *int64  `json:"share_amount"`
+}
+
+// checked is the envelope as the database takes it.
+func (body financeEnvelopeBody) checked() (name string, category sql.NullString, percent sql.NullInt16, amount sql.NullInt64, err error) {
+	if name, err = checkEnvelopeName(body.Name); err != nil {
+		return
+	}
+	if category, err = checkEnvelopeCategory(body.Category); err != nil {
+		return
+	}
+	if body.SharePercent != nil && body.ShareAmount != nil {
+		err = fmt.Errorf("share_percent or share_amount, not both")
+		return
+	}
+	if body.SharePercent != nil {
+		if *body.SharePercent < 1 || *body.SharePercent > 100 {
+			err = fmt.Errorf("share_percent: 1 to 100")
+			return
+		}
+		percent = sql.NullInt16{Int16: int16(*body.SharePercent), Valid: true}
+	}
+	if body.ShareAmount != nil {
+		if err = checkFinanceAmount("share_amount", *body.ShareAmount); err != nil {
+			return
+		}
+		amount = sql.NullInt64{Int64: *body.ShareAmount, Valid: true}
+	}
+	return
 }
 
 type financeEnvelopeResponse struct {
-	ID       int64  `json:"id"`
-	Name     string `json:"name"`
-	Position int32  `json:"position"`
+	ID           int64   `json:"id"`
+	Name         string  `json:"name"`
+	Position     int32   `json:"position"`
+	Category     *string `json:"category"`
+	SharePercent *int32  `json:"share_percent"`
+	ShareAmount  *int64  `json:"share_amount"`
+}
+
+// envelopeShare reads what an envelope is for and its share, null where
+// there is none.
+func envelopeShare(category sql.NullString, percent sql.NullInt16, amount sql.NullInt64) (*string, *int32, *int64) {
+	var c *string
+	var p *int32
+	var a *int64
+	if category.Valid {
+		c = &category.String
+	}
+	if percent.Valid {
+		value := int32(percent.Int16)
+		p = &value
+	}
+	if amount.Valid {
+		a = &amount.Int64
+	}
+	return c, p, a
 }
 
 func toFinanceEnvelopeResponse(envelope db.FinanceEnvelope) financeEnvelopeResponse {
-	return financeEnvelopeResponse{ID: envelope.ID, Name: envelope.Name, Position: envelope.Position}
+	response := financeEnvelopeResponse{ID: envelope.ID, Name: envelope.Name, Position: envelope.Position}
+	response.Category, response.SharePercent, response.ShareAmount = envelopeShare(envelope.Category, envelope.SharePercent, envelope.ShareAmount)
+	return response
 }
 
 // GET /v1/finances/envelopes: those in use, in their order.
@@ -420,7 +537,8 @@ func (s *Server) listFinanceEnvelopes(c *gin.Context) {
 	apiResponse(c, http.StatusOK, responses)
 }
 
-// POST /v1/finances/envelopes: a new envelope, last.
+// POST /v1/finances/envelopes: a new envelope, last. With a share, it plans
+// this month and the next ones, never the past.
 func (s *Server) createFinanceEnvelope(c *gin.Context) {
 	if _, ok := s.financeProfileOr409(c); !ok {
 		return
@@ -430,7 +548,7 @@ func (s *Server) createFinanceEnvelope(c *gin.Context) {
 		badRequestError(c, err)
 		return
 	}
-	name, err := checkEnvelopeName(body.Name)
+	name, category, percent, amount, err := body.checked()
 	if err != nil {
 		badRequestError(c, err)
 		return
@@ -445,7 +563,9 @@ func (s *Server) createFinanceEnvelope(c *gin.Context) {
 		badRequestError(c, fmt.Errorf("%d envelopes at most", maxEnvelopes))
 		return
 	}
-	envelope, err := s.store.CreateFinanceEnvelope(c, db.CreateFinanceEnvelopeParams{UserID: userID, Name: name})
+	envelope, err := s.store.CreateFinanceEnvelopeTx(c, db.CreateFinanceEnvelopeParams{
+		UserID: userID, Name: name, Category: category, SharePercent: percent, ShareAmount: amount,
+	}, financeThisMonth())
 	if err != nil {
 		internalServerError(c, err)
 		return
@@ -453,7 +573,9 @@ func (s *Server) createFinanceEnvelope(c *gin.Context) {
 	apiResponse(c, http.StatusCreated, toFinanceEnvelopeResponse(envelope))
 }
 
-// PUT /v1/finances/envelopes/:id: renamed, or moved.
+// PUT /v1/finances/envelopes/:id: the envelope as it must be now (name,
+// place, what it is for, share). A share that changes decides from this month
+// on; the months before keep what they had planned.
 func (s *Server) updateFinanceEnvelope(c *gin.Context) {
 	id, ok := pathID(c, "id", "Envelope")
 	if !ok {
@@ -464,14 +586,15 @@ func (s *Server) updateFinanceEnvelope(c *gin.Context) {
 		badRequestError(c, err)
 		return
 	}
-	name, err := checkEnvelopeName(body.Name)
+	name, category, percent, amount, err := body.checked()
 	if err != nil {
 		badRequestError(c, err)
 		return
 	}
-	envelope, err := s.store.UpdateFinanceEnvelope(c, db.UpdateFinanceEnvelopeParams{
+	envelope, err := s.store.UpdateFinanceEnvelopeTx(c, db.UpdateFinanceEnvelopeParams{
 		ID: id, UserID: authUserID(c), Name: name, Position: body.Position,
-	})
+		Category: category, SharePercent: percent, ShareAmount: amount,
+	}, financeThisMonth())
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			resourceNotFoundError(c, "Envelope")
@@ -518,11 +641,12 @@ func (s *Server) deleteFinanceEnvelope(c *gin.Context) {
 }
 
 type financeBudgetBody struct {
-	Planned int64 `json:"planned"`
+	Planned *int64 `json:"planned"`
 }
 
 // PUT /v1/finances/months/:month/envelopes/:id: what is planned in an
-// envelope for that month (0 to plan nothing).
+// envelope for that month (0 to plan nothing). For an envelope with a share,
+// it is that month's own amount, and null gives the month back to the share.
 func (s *Server) setFinanceBudget(c *gin.Context) {
 	month, _, err := parseMonth(c.Param("month"))
 	if err != nil {
@@ -538,7 +662,7 @@ func (s *Server) setFinanceBudget(c *gin.Context) {
 		badRequestError(c, err)
 		return
 	}
-	if body.Planned < 0 || body.Planned > maxFinanceAmount {
+	if body.Planned != nil && (*body.Planned < 0 || *body.Planned > maxFinanceAmount) {
 		badRequestError(c, fmt.Errorf("planned: 0 to %d", int64(maxFinanceAmount)))
 		return
 	}
@@ -551,12 +675,24 @@ func (s *Server) setFinanceBudget(c *gin.Context) {
 		}
 		return
 	}
+	if body.Planned == nil {
+		if !envelope.SharePercent.Valid && !envelope.ShareAmount.Valid {
+			badRequestError(c, fmt.Errorf("planned: an amount, for an envelope without a share"))
+			return
+		}
+		if err := s.store.DeleteFinanceBudget(c, db.DeleteFinanceBudgetParams{EnvelopeID: id, Month: month}); err != nil {
+			internalServerError(c, err)
+			return
+		}
+		c.Status(http.StatusNoContent)
+		return
+	}
 	// the month takes the last budget first, then this envelope changes
 	if err := s.store.CopyFinanceBudgets(c, db.CopyFinanceBudgetsParams{Month: month, UserID: envelope.UserID}); err != nil {
 		internalServerError(c, err)
 		return
 	}
-	if err := s.store.SetFinanceBudget(c, db.SetFinanceBudgetParams{EnvelopeID: id, Month: month, Planned: body.Planned}); err != nil {
+	if err := s.store.SetFinanceBudget(c, db.SetFinanceBudgetParams{EnvelopeID: id, Month: month, Planned: *body.Planned}); err != nil {
 		internalServerError(c, err)
 		return
 	}
@@ -575,8 +711,10 @@ type financeMonthResponse struct {
 
 // financeMonthReport computes [userID]'s balance of the month starting on
 // [start], and its envelopes. When the member [opens] the month for the first
-// time, it takes the budget of the last one before it; read by someone else
-// (an authority, the admins), it reads that budget and writes nothing.
+// time, its envelopes planned by hand take the budget of the last one before
+// it; read by someone else (an authority, the admins), it reads that budget
+// and writes nothing. An envelope with a share is planned by it, month by
+// month.
 func (s *Server) financeMonthReport(c *gin.Context, userID int64, profile db.FinanceProfile, start, next time.Time, opens bool) (financeReport, []envelopeMonth, error) {
 	var envelopes []envelopeMonth
 	if opens {
@@ -588,8 +726,10 @@ func (s *Server) financeMonthReport(c *gin.Context, userID int64, profile db.Fin
 			return financeReport{}, nil, err
 		}
 		for _, row := range rows {
-			envelopes = append(envelopes, envelopeMonth{ID: row.ID, Name: row.Name, Position: row.Position,
-				Archived: row.Archived, Planned: row.Planned, Spent: row.Spent})
+			envelope := envelopeMonth{ID: row.ID, Name: row.Name, Position: row.Position,
+				Archived: row.Archived, Adjusted: row.Adjusted, Planned: row.Planned, Spent: row.Spent}
+			envelope.Category, envelope.SharePercent, envelope.ShareAmount = envelopeShare(row.Category, row.SharePercent, row.ShareAmount)
+			envelopes = append(envelopes, envelope)
 		}
 	} else {
 		rows, err := s.store.MonthEnvelopesAsIs(c, db.MonthEnvelopesAsIsParams{UserID: userID, MonthStart: start, NextMonth: next})
@@ -597,8 +737,10 @@ func (s *Server) financeMonthReport(c *gin.Context, userID int64, profile db.Fin
 			return financeReport{}, nil, err
 		}
 		for _, row := range rows {
-			envelopes = append(envelopes, envelopeMonth{ID: row.ID, Name: row.Name, Position: row.Position,
-				Archived: row.Archived, Planned: row.Planned, Spent: row.Spent})
+			envelope := envelopeMonth{ID: row.ID, Name: row.Name, Position: row.Position,
+				Archived: row.Archived, Adjusted: row.Adjusted, Planned: row.Planned, Spent: row.Spent}
+			envelope.Category, envelope.SharePercent, envelope.ShareAmount = envelopeShare(row.Category, row.SharePercent, row.ShareAmount)
+			envelopes = append(envelopes, envelope)
 		}
 	}
 	if envelopes == nil {
