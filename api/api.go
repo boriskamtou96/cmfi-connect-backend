@@ -522,6 +522,27 @@ func (s *Server) SetupRouter() *gin.Engine {
 			souls.PUT("/:id", s.saveSoul)
 			souls.DELETE("/:id", s.deleteSoul)
 		}
+		// Mes finances, each member's own
+		finances := r.Group("/finances", authMiddleware(s.jwtAuthenticator))
+		{
+			finances.GET("/profile", s.getFinanceProfile)
+			finances.PUT("/profile", s.saveFinanceProfile)
+			finances.GET("/months/:month", s.getFinanceMonth)
+			finances.PUT("/months/:month/envelopes/:id", s.setFinanceBudget)
+			finances.POST("/entries", s.createFinanceEntry)
+			finances.PUT("/entries/:id", s.updateFinanceEntry)
+			finances.DELETE("/entries/:id", s.deleteFinanceEntry)
+			finances.GET("/envelopes", s.listFinanceEnvelopes)
+			finances.POST("/envelopes", s.createFinanceEnvelope)
+			finances.PUT("/envelopes/:id", s.updateFinanceEnvelope)
+			finances.DELETE("/envelopes/:id", s.deleteFinanceEnvelope)
+			finances.GET("/debts", s.listDebts)
+			finances.POST("/debts", s.createDebt)
+			finances.PUT("/debts/:id", s.updateDebt)
+			finances.DELETE("/debts/:id", s.deleteDebt)
+			finances.POST("/debts/:id/payments", s.addDebtPayment)
+			finances.DELETE("/debts/:id/payments/:paymentId", s.deleteDebtPayment)
+		}
 		notifications := r.Group("/notifications", authMiddleware(s.jwtAuthenticator))
 		{
 			notifications.GET("", s.listMyNotifications)
