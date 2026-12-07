@@ -14,15 +14,11 @@ import (
 )
 
 const addDebtPayment = `-- name: AddDebtPayment :one
-WITH debt AS (
-    SELECT d.id, d.amount FROM debts d
-    WHERE d.id = $3::bigint AND d.user_id = $4::bigint
-    FOR UPDATE
-)
 INSERT INTO debt_payments (debt_id, amount, paid_on)
-SELECT debt.id, $1::bigint, $2::date
-FROM debt
-WHERE debt.amount - COALESCE((SELECT SUM(p.amount) FROM debt_payments p WHERE p.debt_id = debt.id), 0) >= $1::bigint
+SELECT d.id, $1::bigint, $2::date
+FROM debts d
+WHERE d.id = $3::bigint AND d.user_id = $4::bigint
+  AND d.amount - COALESCE((SELECT SUM(p.amount) FROM debt_payments p WHERE p.debt_id = d.id), 0) >= $1::bigint
 RETURNING id, debt_id, amount, paid_on, created_at
 `
 
@@ -33,8 +29,9 @@ type AddDebtPaymentParams struct {
 	UserID int64     `json:"user_id"`
 }
 
-// A repayment, only when it doesn't exceed what is left (no row otherwise);
-// the debt is locked so two repayments at once can't overpay it.
+// A repayment, only when it doesn't exceed what is left (no row otherwise).
+// Run it after LockDebt, in the same transaction (AddDebtPaymentTx): alone,
+// its sum would miss a repayment committed while it waited.
 func (q *Queries) AddDebtPayment(ctx context.Context, arg AddDebtPaymentParams) (DebtPayment, error) {
 	row := q.db.QueryRowContext(ctx, addDebtPayment,
 		arg.Amount,
@@ -441,6 +438,31 @@ func (q *Queries) GetDebt(ctx context.Context, arg GetDebtParams) (GetDebtRow, e
 	return i, err
 }
 
+const getFinanceEntry = `-- name: GetFinanceEntry :one
+SELECT id, user_id, kind, amount, day, envelope_id, note, created_at FROM finance_entries WHERE id = $1 AND user_id = $2
+`
+
+type GetFinanceEntryParams struct {
+	ID     int64 `json:"id"`
+	UserID int64 `json:"user_id"`
+}
+
+func (q *Queries) GetFinanceEntry(ctx context.Context, arg GetFinanceEntryParams) (FinanceEntry, error) {
+	row := q.db.QueryRowContext(ctx, getFinanceEntry, arg.ID, arg.UserID)
+	var i FinanceEntry
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Kind,
+		&i.Amount,
+		&i.Day,
+		&i.EnvelopeID,
+		&i.Note,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getFinanceEnvelope = `-- name: GetFinanceEnvelope :one
 SELECT id, user_id, name, position, archived_at, created_at FROM finance_envelopes WHERE id = $1 AND user_id = $2
 `
@@ -727,6 +749,25 @@ func (q *Queries) ListFinanceProfilesWithCountry(ctx context.Context) ([]ListFin
 	return items, nil
 }
 
+const lockDebt = `-- name: LockDebt :one
+SELECT id FROM debts
+WHERE id = $1::bigint AND user_id = $2::bigint
+FOR UPDATE
+`
+
+type LockDebtParams struct {
+	DebtID int64 `json:"debt_id"`
+	UserID int64 `json:"user_id"`
+}
+
+// The debt held until the transaction ends (AddDebtPaymentTx).
+func (q *Queries) LockDebt(ctx context.Context, arg LockDebtParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, lockDebt, arg.DebtID, arg.UserID)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const monthEnvelopes = `-- name: MonthEnvelopes :many
 SELECT e.id, e.name, e.position, (e.archived_at IS NOT NULL)::boolean AS archived,
        COALESCE(b.planned, 0)::bigint AS planned,
@@ -769,6 +810,82 @@ func (q *Queries) MonthEnvelopes(ctx context.Context, arg MonthEnvelopesParams) 
 	items := []MonthEnvelopesRow{}
 	for rows.Next() {
 		var i MonthEnvelopesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Position,
+			&i.Archived,
+			&i.Planned,
+			&i.Spent,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const monthEnvelopesAsIs = `-- name: MonthEnvelopesAsIs :many
+WITH has_budget AS (
+    SELECT EXISTS (SELECT 1 FROM finance_budgets b0
+                   JOIN finance_envelopes e0 ON e0.id = b0.envelope_id
+                   WHERE e0.user_id = $3::bigint AND b0.month = $1::date) AS yes
+), source AS (
+    SELECT CASE WHEN (SELECT yes FROM has_budget) THEN $1::date
+                ELSE (SELECT MAX(b2.month) FROM finance_budgets b2
+                      JOIN finance_envelopes e2 ON e2.id = b2.envelope_id
+                      WHERE e2.user_id = $3::bigint AND b2.month < $1::date)
+           END AS month
+)
+SELECT e.id, e.name, e.position, (e.archived_at IS NOT NULL)::boolean AS archived,
+       COALESCE(b.planned, 0)::bigint AS planned,
+       COALESCE((SELECT SUM(f.amount) FROM finance_entries f
+                 WHERE f.envelope_id = e.id
+                   AND f.day >= $1::date AND f.day < $2::date), 0)::bigint AS spent
+FROM finance_envelopes e
+LEFT JOIN finance_budgets b ON b.envelope_id = e.id AND b.month = (SELECT month FROM source)
+     AND ((SELECT yes FROM has_budget) OR e.archived_at IS NULL)
+WHERE e.user_id = $3::bigint
+  AND (e.archived_at IS NULL
+       OR EXISTS (SELECT 1 FROM finance_entries f
+                  WHERE f.envelope_id = e.id
+                    AND f.day >= $1::date AND f.day < $2::date))
+ORDER BY e.position, e.id
+`
+
+type MonthEnvelopesAsIsParams struct {
+	MonthStart time.Time `json:"month_start"`
+	NextMonth  time.Time `json:"next_month"`
+	UserID     int64     `json:"user_id"`
+}
+
+type MonthEnvelopesAsIsRow struct {
+	ID       int64  `json:"id"`
+	Name     string `json:"name"`
+	Position int32  `json:"position"`
+	Archived bool   `json:"archived"`
+	Planned  int64  `json:"planned"`
+	Spent    int64  `json:"spent"`
+}
+
+// MonthEnvelopes without opening the month, for the views of others (an
+// authority, the admins): a month with no budget yet reads the budget it
+// would copy (CopyFinanceBudgets), and nothing is written.
+func (q *Queries) MonthEnvelopesAsIs(ctx context.Context, arg MonthEnvelopesAsIsParams) ([]MonthEnvelopesAsIsRow, error) {
+	rows, err := q.db.QueryContext(ctx, monthEnvelopesAsIs, arg.MonthStart, arg.NextMonth, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MonthEnvelopesAsIsRow{}
+	for rows.Next() {
+		var i MonthEnvelopesAsIsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,

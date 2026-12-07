@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -363,4 +364,77 @@ func TestDebtsAreTheMembersOwn(t *testing.T) {
 	}
 	require.Empty(t, listDebts(t, router, other))
 	require.Equal(t, int64(1000), listDebts(t, router, m)[0].Paid)
+}
+
+func TestTwoPaymentsAtOnceCannotOverpayADebt(t *testing.T) {
+	router := newTestRouter(t)
+	m := registerMember(t, router, nil)
+	signFinances(t, router, m, "XAF")
+	debt := addDebt(t, router, m, "Boutique", 10000)
+
+	// the whole debt repaid ten times at once (a double tap, a retry): once only
+	codes := make(chan int, 10)
+	var wg sync.WaitGroup
+	for i := 0; i < 10; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			codes <- send(t, router, http.MethodPost, m.Token, fmt.Sprintf("/v1/finances/debts/%d/payments", debt.ID), map[string]any{"amount": 10000, "paid_on": "2026-12-01"}).Code
+		}()
+	}
+	wg.Wait()
+	close(codes)
+	created := 0
+	for code := range codes {
+		if code == http.StatusCreated {
+			created++
+		}
+	}
+	require.Equal(t, 1, created)
+	require.Equal(t, int64(10000), listDebts(t, router, m)[0].Paid)
+}
+
+func TestAnExpenseOfAnArchivedEnvelopeCanBeCorrected(t *testing.T) {
+	router := newTestRouter(t)
+	m := registerMember(t, router, nil)
+	signFinances(t, router, m, "XAF", "Logement", "Nourriture")
+	envelopes := decode[[]financeEnvelopeResponse](t, send(t, router, http.MethodGet, m.Token, "/v1/finances/envelopes", nil))
+	housing, food := envelopes[0].ID, envelopes[1].ID
+	market := addEntry(t, router, m, map[string]any{"kind": "expense", "amount": 3000, "day": "2026-12-05", "envelope_id": food})
+	rent := addEntry(t, router, m, map[string]any{"kind": "expense", "amount": 40000, "day": "2026-12-01", "envelope_id": housing})
+	require.Equal(t, http.StatusNoContent, send(t, router, http.MethodDelete, m.Token, fmt.Sprintf("/v1/finances/envelopes/%d", food), nil).Code)
+
+	// its own expense stays correctable
+	fixed := send(t, router, http.MethodPut, m.Token, fmt.Sprintf("/v1/finances/entries/%d", market.ID), map[string]any{"kind": "expense", "amount": 3500, "day": "2026-12-05", "envelope_id": food, "note": "Marché"})
+	require.Equal(t, http.StatusOK, fixed.Code, fixed.Body.String())
+	require.Equal(t, int64(3500), decode[financeEntryResponse](t, fixed).Amount)
+
+	// another expense can't move into it
+	moved := send(t, router, http.MethodPut, m.Token, fmt.Sprintf("/v1/finances/entries/%d", rent.ID), map[string]any{"kind": "expense", "amount": 40000, "day": "2026-12-01", "envelope_id": food})
+	require.Equal(t, http.StatusBadRequest, moved.Code, moved.Body.String())
+}
+
+func TestReadingAMonthForOthersWritesNoBudget(t *testing.T) {
+	router := newTestRouter(t)
+	admin := staffAdmin(t, router)
+	grace := registerMember(t, router, nil)
+	paul := registerMember(t, router, nil)
+	signFinances(t, router, grace, "XAF", "Logement")
+	link := chooseAuthority(t, router, grace, paul, false)
+	shareFinances(t, router, grace, link.ID, true)
+	envelope := decode[[]financeEnvelopeResponse](t, send(t, router, http.MethodGet, grace.Token, "/v1/finances/envelopes", nil))[0].ID
+	budget := func(month string, planned int) {
+		response := send(t, router, http.MethodPut, grace.Token, fmt.Sprintf("/v1/finances/months/%s/envelopes/%d", month, envelope), map[string]any{"planned": planned})
+		require.Equal(t, http.StatusNoContent, response.Code, response.Body.String())
+	}
+	budget("2026-12", 50000)
+
+	// March read by the admins and the authority before Grace opens it
+	require.Equal(t, http.StatusOK, send(t, router, http.MethodGet, admin.Token, "/v1/admin/finances/stats?month=2027-03", nil).Code)
+	require.Equal(t, http.StatusOK, send(t, router, http.MethodGet, paul.Token, fmt.Sprintf("/v1/disciples/%d/finances?month=2027-04", link.ID), nil).Code)
+
+	// January's budget still reaches March and April
+	budget("2027-01", 60000)
+	require.Equal(t, int64(60000), financeMonth(t, router, grace, "2027-03").Envelopes[0].Planned)
+	require.Equal(t, int64(60000), financeMonth(t, router, grace, "2027-04").Envelopes[0].Planned)
 }

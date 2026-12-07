@@ -81,6 +81,36 @@ WHERE e.user_id = @user_id::bigint
                  WHERE e2.user_id = @user_id::bigint AND b2.month < @month::date)
 ON CONFLICT DO NOTHING;
 
+-- name: MonthEnvelopesAsIs :many
+-- MonthEnvelopes without opening the month, for the views of others (an
+-- authority, the admins): a month with no budget yet reads the budget it
+-- would copy (CopyFinanceBudgets), and nothing is written.
+WITH has_budget AS (
+    SELECT EXISTS (SELECT 1 FROM finance_budgets b0
+                   JOIN finance_envelopes e0 ON e0.id = b0.envelope_id
+                   WHERE e0.user_id = @user_id::bigint AND b0.month = @month_start::date) AS yes
+), source AS (
+    SELECT CASE WHEN (SELECT yes FROM has_budget) THEN @month_start::date
+                ELSE (SELECT MAX(b2.month) FROM finance_budgets b2
+                      JOIN finance_envelopes e2 ON e2.id = b2.envelope_id
+                      WHERE e2.user_id = @user_id::bigint AND b2.month < @month_start::date)
+           END AS month
+)
+SELECT e.id, e.name, e.position, (e.archived_at IS NOT NULL)::boolean AS archived,
+       COALESCE(b.planned, 0)::bigint AS planned,
+       COALESCE((SELECT SUM(f.amount) FROM finance_entries f
+                 WHERE f.envelope_id = e.id
+                   AND f.day >= @month_start::date AND f.day < @next_month::date), 0)::bigint AS spent
+FROM finance_envelopes e
+LEFT JOIN finance_budgets b ON b.envelope_id = e.id AND b.month = (SELECT month FROM source)
+     AND ((SELECT yes FROM has_budget) OR e.archived_at IS NULL)
+WHERE e.user_id = @user_id::bigint
+  AND (e.archived_at IS NULL
+       OR EXISTS (SELECT 1 FROM finance_entries f
+                  WHERE f.envelope_id = e.id
+                    AND f.day >= @month_start::date AND f.day < @next_month::date))
+ORDER BY e.position, e.id;
+
 -- name: MonthEnvelopes :many
 -- The envelopes of a month: those in use, and the archived ones that have
 -- expenses in it; what was planned (0 without a budget) and spent.
@@ -97,6 +127,9 @@ WHERE e.user_id = @user_id::bigint
                   WHERE f.envelope_id = e.id
                     AND f.day >= @month_start::date AND f.day < @next_month::date))
 ORDER BY e.position, e.id;
+
+-- name: GetFinanceEntry :one
+SELECT * FROM finance_entries WHERE id = $1 AND user_id = $2;
 
 -- name: CreateFinanceEntry :one
 INSERT INTO finance_entries (user_id, kind, amount, day, envelope_id, note)
@@ -172,18 +205,21 @@ RETURNING *;
 -- name: DeleteDebt :execrows
 DELETE FROM debts WHERE id = $1 AND user_id = $2;
 
+-- name: LockDebt :one
+-- The debt held until the transaction ends (AddDebtPaymentTx).
+SELECT id FROM debts
+WHERE id = @debt_id::bigint AND user_id = @user_id::bigint
+FOR UPDATE;
+
 -- name: AddDebtPayment :one
--- A repayment, only when it doesn't exceed what is left (no row otherwise);
--- the debt is locked so two repayments at once can't overpay it.
-WITH debt AS (
-    SELECT d.id, d.amount FROM debts d
-    WHERE d.id = @debt_id::bigint AND d.user_id = @user_id::bigint
-    FOR UPDATE
-)
+-- A repayment, only when it doesn't exceed what is left (no row otherwise).
+-- Run it after LockDebt, in the same transaction (AddDebtPaymentTx): alone,
+-- its sum would miss a repayment committed while it waited.
 INSERT INTO debt_payments (debt_id, amount, paid_on)
-SELECT debt.id, @amount::bigint, @paid_on::date
-FROM debt
-WHERE debt.amount - COALESCE((SELECT SUM(p.amount) FROM debt_payments p WHERE p.debt_id = debt.id), 0) >= @amount::bigint
+SELECT d.id, @amount::bigint, @paid_on::date
+FROM debts d
+WHERE d.id = @debt_id::bigint AND d.user_id = @user_id::bigint
+  AND d.amount - COALESCE((SELECT SUM(p.amount) FROM debt_payments p WHERE p.debt_id = d.id), 0) >= @amount::bigint
 RETURNING *;
 
 -- name: DeleteDebtPayment :execrows

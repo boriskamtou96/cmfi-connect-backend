@@ -14,8 +14,9 @@ import (
 
 type Querier interface {
 	AddAnnouncementRecipients(ctx context.Context, arg AddAnnouncementRecipientsParams) error
-	// A repayment, only when it doesn't exceed what is left (no row otherwise);
-	// the debt is locked so two repayments at once can't overpay it.
+	// A repayment, only when it doesn't exceed what is left (no row otherwise).
+	// Run it after LockDebt, in the same transaction (AddDebtPaymentTx): alone,
+	// its sum would miss a repayment committed while it waited.
 	AddDebtPayment(ctx context.Context, arg AddDebtPaymentParams) (DebtPayment, error)
 	AddImportunityOwner(ctx context.Context, arg AddImportunityOwnerParams) error
 	// The total, and the moment the goal is first reached.
@@ -263,6 +264,7 @@ type Querier interface {
 	GetDocumentCategoryBySlugAny(ctx context.Context, slug string) (DocumentCategory, error)
 	GetEvent(ctx context.Context, id int64) (Event, error)
 	GetEventRegistration(ctx context.Context, arg GetEventRegistrationParams) (EventRegistration, error)
+	GetFinanceEntry(ctx context.Context, arg GetFinanceEntryParams) (FinanceEntry, error)
 	GetFinanceEnvelope(ctx context.Context, arg GetFinanceEnvelopeParams) (FinanceEnvelope, error)
 	// Mes finances: each member's own (see migration 000051).
 	GetFinanceProfile(ctx context.Context, userID int64) (FinanceProfile, error)
@@ -550,6 +552,8 @@ type Querier interface {
 	ListUserRegistrations(ctx context.Context, arg ListUserRegistrationsParams) ([]EventRegistration, error)
 	ListUsers(ctx context.Context, arg ListUsersParams) ([]User, error)
 	ListUsersByRoles(ctx context.Context, roles []string) ([]User, error)
+	// The debt held until the transaction ends (AddDebtPaymentTx).
+	LockDebt(ctx context.Context, arg LockDebtParams) (int64, error)
 	// Taken before counting the registrations, so two people can't pass the
 	// capacity at the same time.
 	LockEvent(ctx context.Context, id int64) (Event, error)
@@ -574,6 +578,10 @@ type Querier interface {
 	// The envelopes of a month: those in use, and the archived ones that have
 	// expenses in it; what was planned (0 without a budget) and spent.
 	MonthEnvelopes(ctx context.Context, arg MonthEnvelopesParams) ([]MonthEnvelopesRow, error)
+	// MonthEnvelopes without opening the month, for the views of others (an
+	// authority, the admins): a month with no budget yet reads the budget it
+	// would copy (CopyFinanceBudgets), and nothing is written.
+	MonthEnvelopesAsIs(ctx context.Context, arg MonthEnvelopesAsIsParams) ([]MonthEnvelopesAsIsRow, error)
 	RecordPremiumRenewalAttempt(ctx context.Context, arg RecordPremiumRenewalAttemptParams) error
 	// An account made with Google or Apple: its password is a random one nobody
 	// knows (has_password false) until the member chooses one.

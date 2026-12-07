@@ -276,7 +276,10 @@ func toFinanceEntryResponse(entry db.FinanceEntry) financeEntryResponse {
 
 // checked is the entry as the database takes it; an expense names one of the
 // member's envelopes in use, nothing else does.
-func (s *Server) checkedFinanceEntry(c *gin.Context, userID int64, body financeEntryBody) (db.CreateFinanceEntryParams, error) {
+// checkedFinanceEntry checks [body]. Its envelope must be one of the
+// member's in use; an archived one only when it is [kept], the envelope the
+// entry is already in (a past expense stays correctable).
+func (s *Server) checkedFinanceEntry(c *gin.Context, userID int64, body financeEntryBody, kept sql.NullInt64) (db.CreateFinanceEntryParams, error) {
 	params := db.CreateFinanceEntryParams{UserID: userID, Kind: body.Kind, Amount: body.Amount}
 	if !slices.Contains(financeKinds, body.Kind) {
 		return params, fmt.Errorf("kind: one of %s", strings.Join(financeKinds, ", "))
@@ -297,7 +300,7 @@ func (s *Server) checkedFinanceEntry(c *gin.Context, userID int64, body financeE
 	}
 	if body.EnvelopeID != nil {
 		envelope, err := s.store.GetFinanceEnvelope(c, db.GetFinanceEnvelopeParams{ID: *body.EnvelopeID, UserID: userID})
-		if err != nil || envelope.ArchivedAt.Valid {
+		if err != nil || (envelope.ArchivedAt.Valid && !(kept.Valid && kept.Int64 == envelope.ID)) {
 			return params, fmt.Errorf("envelope_id: not one of your envelopes")
 		}
 		params.EnvelopeID = sql.NullInt64{Int64: envelope.ID, Valid: true}
@@ -315,7 +318,7 @@ func (s *Server) createFinanceEntry(c *gin.Context) {
 		badRequestError(c, err)
 		return
 	}
-	params, err := s.checkedFinanceEntry(c, authUserID(c), body)
+	params, err := s.checkedFinanceEntry(c, authUserID(c), body, sql.NullInt64{})
 	if err != nil {
 		badRequestError(c, err)
 		return
@@ -339,7 +342,16 @@ func (s *Server) updateFinanceEntry(c *gin.Context) {
 		badRequestError(c, err)
 		return
 	}
-	params, err := s.checkedFinanceEntry(c, authUserID(c), body)
+	current, err := s.store.GetFinanceEntry(c, db.GetFinanceEntryParams{ID: id, UserID: authUserID(c)})
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			resourceNotFoundError(c, "Entry")
+			return
+		}
+		internalServerError(c, err)
+		return
+	}
+	params, err := s.checkedFinanceEntry(c, authUserID(c), body, current.EnvelopeID)
 	if err != nil {
 		badRequestError(c, err)
 		return
@@ -562,20 +574,35 @@ type financeMonthResponse struct {
 }
 
 // financeMonthReport computes [userID]'s balance of the month starting on
-// [start], and its envelopes. A month opened for the first time takes the
-// budget of the last one before it.
-func (s *Server) financeMonthReport(c *gin.Context, userID int64, profile db.FinanceProfile, start, next time.Time) (financeReport, []envelopeMonth, error) {
-	if err := s.store.CopyFinanceBudgets(c, db.CopyFinanceBudgetsParams{Month: start, UserID: userID}); err != nil {
-		return financeReport{}, nil, err
+// [start], and its envelopes. When the member [opens] the month for the first
+// time, it takes the budget of the last one before it; read by someone else
+// (an authority, the admins), it reads that budget and writes nothing.
+func (s *Server) financeMonthReport(c *gin.Context, userID int64, profile db.FinanceProfile, start, next time.Time, opens bool) (financeReport, []envelopeMonth, error) {
+	var envelopes []envelopeMonth
+	if opens {
+		if err := s.store.CopyFinanceBudgets(c, db.CopyFinanceBudgetsParams{Month: start, UserID: userID}); err != nil {
+			return financeReport{}, nil, err
+		}
+		rows, err := s.store.MonthEnvelopes(c, db.MonthEnvelopesParams{UserID: userID, MonthStart: start, NextMonth: next})
+		if err != nil {
+			return financeReport{}, nil, err
+		}
+		for _, row := range rows {
+			envelopes = append(envelopes, envelopeMonth{ID: row.ID, Name: row.Name, Position: row.Position,
+				Archived: row.Archived, Planned: row.Planned, Spent: row.Spent})
+		}
+	} else {
+		rows, err := s.store.MonthEnvelopesAsIs(c, db.MonthEnvelopesAsIsParams{UserID: userID, MonthStart: start, NextMonth: next})
+		if err != nil {
+			return financeReport{}, nil, err
+		}
+		for _, row := range rows {
+			envelopes = append(envelopes, envelopeMonth{ID: row.ID, Name: row.Name, Position: row.Position,
+				Archived: row.Archived, Planned: row.Planned, Spent: row.Spent})
+		}
 	}
-	rows, err := s.store.MonthEnvelopes(c, db.MonthEnvelopesParams{UserID: userID, MonthStart: start, NextMonth: next})
-	if err != nil {
-		return financeReport{}, nil, err
-	}
-	envelopes := make([]envelopeMonth, len(rows))
-	for i, row := range rows {
-		envelopes[i] = envelopeMonth{ID: row.ID, Name: row.Name, Position: row.Position,
-			Archived: row.Archived, Planned: row.Planned, Spent: row.Spent}
+	if envelopes == nil {
+		envelopes = []envelopeMonth{}
 	}
 	totals, err := s.store.FinanceTotals(c, db.FinanceTotalsParams{UserID: userID, MonthStart: start, NextMonth: next})
 	if err != nil {
@@ -605,7 +632,7 @@ func (s *Server) getFinanceMonth(c *gin.Context) {
 	if !ok {
 		return
 	}
-	report, envelopes, err := s.financeMonthReport(c, profile.UserID, profile, start, next)
+	report, envelopes, err := s.financeMonthReport(c, profile.UserID, profile, start, next, true)
 	if err != nil {
 		internalServerError(c, err)
 		return
@@ -857,7 +884,7 @@ func (s *Server) addDebtPayment(c *gin.Context) {
 		internalServerError(c, err)
 		return
 	}
-	if _, err := s.store.AddDebtPayment(c, db.AddDebtPaymentParams{DebtID: id, UserID: userID, Amount: body.Amount, PaidOn: paidOn}); err != nil {
+	if _, err := s.store.AddDebtPaymentTx(c, db.AddDebtPaymentParams{DebtID: id, UserID: userID, Amount: body.Amount, PaidOn: paidOn}); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			c.JSON(http.StatusBadRequest, NewErrorResponse(http.StatusBadRequest, "PAYMENT_TOO_LARGE",
 				fmt.Errorf("more than what is left of the debt")))

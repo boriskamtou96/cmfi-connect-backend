@@ -174,7 +174,7 @@ func (s *Server) adminFinanceStats(c *gin.Context) {
 			SavingsPercent: p.SavingsPercent, HasSavings: p.HasSavings, SavingsStart: p.SavingsStart,
 			InDebt: p.InDebt, DebtSteps: p.DebtSteps, CommittedAt: p.CommittedAt, UpdatedAt: p.UpdatedAt,
 		}
-		report, _, err := s.financeMonthReport(c, p.UserID, profile, start, next)
+		report, _, err := s.financeMonthReport(c, p.UserID, profile, start, next, false)
 		if err != nil {
 			internalServerError(c, err)
 			return

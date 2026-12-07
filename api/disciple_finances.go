@@ -112,7 +112,7 @@ func (s *Server) getDiscipleFinances(c *gin.Context) {
 		internalServerError(c, err)
 		return
 	}
-	report, _, err := s.financeMonthReport(c, authority.UserID, profile, start, next)
+	report, _, err := s.financeMonthReport(c, authority.UserID, profile, start, next, false)
 	if err != nil {
 		internalServerError(c, err)
 		return
