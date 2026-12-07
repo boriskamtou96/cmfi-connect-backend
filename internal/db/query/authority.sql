@@ -108,3 +108,11 @@ GROUP BY authority_id;
 
 -- name: CreateDiscipleNudge :exec
 INSERT INTO disciple_nudges (authority_id) VALUES ($1);
+
+-- name: SetAuthorityFinanceSharing :one
+-- Whether [user_id] shares their monthly finance balance (percents, yes/no,
+-- never an amount) with this authority.
+UPDATE authorities
+SET shares_finances = $3
+WHERE id = $1 AND user_id = $2
+RETURNING *;

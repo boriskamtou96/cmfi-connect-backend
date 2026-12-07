@@ -14,6 +14,10 @@ import (
 
 type Querier interface {
 	AddAnnouncementRecipients(ctx context.Context, arg AddAnnouncementRecipientsParams) error
+	// A repayment, only when it doesn't exceed what is left (no row otherwise).
+	// Run it after LockDebt, in the same transaction (AddDebtPaymentTx): alone,
+	// its sum would miss a repayment committed while it waited.
+	AddDebtPayment(ctx context.Context, arg AddDebtPaymentParams) (DebtPayment, error)
 	AddImportunityOwner(ctx context.Context, arg AddImportunityOwnerParams) error
 	// The total, and the moment the goal is first reached.
 	AddImportunityProclamations(ctx context.Context, arg AddImportunityProclamationsParams) (Importunity, error)
@@ -28,6 +32,7 @@ type Querier interface {
 	// Archive instead of DELETE: report_entries keeps pointing to the item (ON DELETE RESTRICT).
 	ArchiveActivityType(ctx context.Context, arg ArchiveActivityTypeParams) (int64, error)
 	ArchiveDocumentCategory(ctx context.Context, arg ArchiveDocumentCategoryParams) (DocumentCategory, error)
+	ArchiveFinanceEnvelope(ctx context.Context, arg ArchiveFinanceEnvelopeParams) (int64, error)
 	ArchiveTeachingCategory(ctx context.Context, arg ArchiveTeachingCategoryParams) (TeachingCategory, error)
 	ArchiveTeachingSpeaker(ctx context.Context, arg ArchiveTeachingSpeakerParams) (TeachingSpeaker, error)
 	// ----- blocks: a member stops another one's invitations -----
@@ -54,6 +59,10 @@ type Querier interface {
 	CompletePayout(ctx context.Context, id uuid.UUID) (Payout, error)
 	// Only when the account is still the one tested.
 	ConfirmEventPayoutAccount(ctx context.Context, arg ConfirmEventPayoutAccountParams) error
+	// A month opened for the first time, with no budget yet, takes the planned
+	// amounts of the last month before it that has some (archived envelopes left
+	// out). Changing it afterwards changes that month only.
+	CopyFinanceBudgets(ctx context.Context, arg CopyFinanceBudgetsParams) error
 	CountActiveGameQuestions(ctx context.Context, lessonID int64) (int64, error)
 	// Members who filled a report or made a retreat since [since].
 	CountActiveMembers(ctx context.Context, since time.Time) (int64, error)
@@ -65,6 +74,8 @@ type Querier interface {
 	// A file still listed by another document is kept.
 	CountDocumentsWithFile(ctx context.Context, fileID int64) (int64, error)
 	CountEventRegistrations(ctx context.Context, eventIds []int64) ([]CountEventRegistrationsRow, error)
+	// What locks the currency: the entries and the debts noted.
+	CountFinanceRecords(ctx context.Context, userID int64) (int64, error)
 	CountFinishedBooks(ctx context.Context, arg CountFinishedBooksParams) (int32, error)
 	// The books finished each month between two days (months without any are left out).
 	CountFinishedBooksByMonth(ctx context.Context, arg CountFinishedBooksByMonthParams) ([]CountFinishedBooksByMonthRow, error)
@@ -118,6 +129,7 @@ type Querier interface {
 	CreateActivityType(ctx context.Context, arg CreateActivityTypeParams) (ActivityType, error)
 	CreateAnnouncement(ctx context.Context, arg CreateAnnouncementParams) (Announcement, error)
 	CreateAnnouncementAttachment(ctx context.Context, arg CreateAnnouncementAttachmentParams) error
+	CreateDebt(ctx context.Context, arg CreateDebtParams) (Debt, error)
 	CreateDiscipleNudge(ctx context.Context, authorityID int64) error
 	CreateDocument(ctx context.Context, arg CreateDocumentParams) (int64, error)
 	CreateDocumentCategory(ctx context.Context, arg CreateDocumentCategoryParams) (DocumentCategory, error)
@@ -126,6 +138,9 @@ type Querier interface {
 	CreateEventPost(ctx context.Context, arg CreateEventPostParams) (EventPost, error)
 	CreateEventSeries(ctx context.Context, title string) (EventSeries, error)
 	CreateEventSession(ctx context.Context, arg CreateEventSessionParams) (EventSession, error)
+	CreateFinanceEntry(ctx context.Context, arg CreateFinanceEntryParams) (FinanceEntry, error)
+	// A new envelope comes last.
+	CreateFinanceEnvelope(ctx context.Context, arg CreateFinanceEnvelopeParams) (FinanceEnvelope, error)
 	// A new course is a draft, after the others.
 	CreateGameCourse(ctx context.Context, arg CreateGameCourseParams) error
 	CreateGameLesson(ctx context.Context, arg CreateGameLessonParams) (int64, error)
@@ -164,11 +179,16 @@ type Querier interface {
 	CreateTeachingSpeaker(ctx context.Context, arg CreateTeachingSpeakerParams) (TeachingSpeaker, error)
 	CreateUserAuthority(ctx context.Context, arg CreateUserAuthorityParams) (Authority, error)
 	CreateUserIdentity(ctx context.Context, arg CreateUserIdentityParams) error
+	// The debts at the end of a month: what is left, what was repaid in it, how
+	// many are still open and how many settled.
+	DebtTotals(ctx context.Context, arg DebtTotalsParams) (DebtTotalsRow, error)
 	DeleteActivityGoal(ctx context.Context, arg DeleteActivityGoalParams) error
 	// The authorities of other members that point to this member: their copy
 	// of the name and contact goes with the account.
 	DeleteAuthoritiesLinkedTo(ctx context.Context, linkedUserID sql.NullInt64) error
 	DeleteAuthority(ctx context.Context, arg DeleteAuthorityParams) error
+	DeleteDebt(ctx context.Context, arg DeleteDebtParams) (int64, error)
+	DeleteDebtPayment(ctx context.Context, arg DeleteDebtPaymentParams) (int64, error)
 	DeleteDevice(ctx context.Context, arg DeleteDeviceParams) (int64, error)
 	// The tokens Firebase no longer knows (app removed, token replaced).
 	DeleteDevicesByTokens(ctx context.Context, tokens []string) error
@@ -178,6 +198,8 @@ type Querier interface {
 	DeleteEventPost(ctx context.Context, arg DeleteEventPostParams) (int64, error)
 	DeleteEventRegistration(ctx context.Context, arg DeleteEventRegistrationParams) (int64, error)
 	DeleteEventSessions(ctx context.Context, eventID int64) error
+	DeleteFinanceEntry(ctx context.Context, arg DeleteFinanceEntryParams) (int64, error)
+	DeleteFinanceEnvelope(ctx context.Context, arg DeleteFinanceEnvelopeParams) (int64, error)
 	// The course with its levels, lessons, questions and what was played of it.
 	DeleteGameCourse(ctx context.Context, code string) error
 	DeleteGameLesson(ctx context.Context, id int64) error
@@ -215,9 +237,13 @@ type Querier interface {
 	// stay, their Premium is over.
 	EndUserPremiumPayments(ctx context.Context, userID sql.NullInt64) (int64, error)
 	EnsureGamePlayer(ctx context.Context, userID int64) error
+	EnvelopeHasExpenses(ctx context.Context, envelopeID sql.NullInt64) (bool, error)
 	FailPayment(ctx context.Context, arg FailPaymentParams) (int64, error)
 	FailPaymentRefund(ctx context.Context, arg FailPaymentRefundParams) (int64, error)
 	FailPayout(ctx context.Context, arg FailPayoutParams) (Payout, error)
+	// The month's sums by kind, and what the tithe carried over and the savings
+	// need: the incomes before the month, and up to its end.
+	FinanceTotals(ctx context.Context, arg FinanceTotalsParams) (FinanceTotalsRow, error)
 	GetAdminGameLesson(ctx context.Context, id int64) (GetAdminGameLessonRow, error)
 	GetAdminGameLevel(ctx context.Context, id int64) (GetAdminGameLevelRow, error)
 	GetAdminGameQuestion(ctx context.Context, id int64) (GetAdminGameQuestionRow, error)
@@ -230,6 +256,7 @@ type Querier interface {
 	// Every item the user can fill in, with the values entered that day (NULL when empty).
 	// The book read that day comes with the LLC item (NULL otherwise).
 	GetDailyReportForm(ctx context.Context, arg GetDailyReportFormParams) ([]GetDailyReportFormRow, error)
+	GetDebt(ctx context.Context, arg GetDebtParams) (GetDebtRow, error)
 	GetDocument(ctx context.Context, id int64) (DocumentDetail, error)
 	GetDocumentCategory(ctx context.Context, id int64) (DocumentCategory, error)
 	GetDocumentCategoryByName(ctx context.Context, name string) (DocumentCategory, error)
@@ -237,6 +264,10 @@ type Querier interface {
 	GetDocumentCategoryBySlugAny(ctx context.Context, slug string) (DocumentCategory, error)
 	GetEvent(ctx context.Context, id int64) (Event, error)
 	GetEventRegistration(ctx context.Context, arg GetEventRegistrationParams) (EventRegistration, error)
+	GetFinanceEntry(ctx context.Context, arg GetFinanceEntryParams) (FinanceEntry, error)
+	GetFinanceEnvelope(ctx context.Context, arg GetFinanceEnvelopeParams) (FinanceEnvelope, error)
+	// Mes finances: each member's own (see migration 000051).
+	GetFinanceProfile(ctx context.Context, userID int64) (FinanceProfile, error)
 	GetGameCourseByCode(ctx context.Context, code string) (GetGameCourseByCodeRow, error)
 	// A lesson the members can see: published, like its level and its course.
 	GetGameLesson(ctx context.Context, id int64) (GetGameLessonRow, error)
@@ -365,6 +396,10 @@ type Querier interface {
 	// The book read that day comes with its entry, and the page reached in it
 	// that day (the pages of every day up to this one).
 	ListDailyReportEntries(ctx context.Context, arg ListDailyReportEntriesParams) ([]ListDailyReportEntriesRow, error)
+	ListDebtPayments(ctx context.Context, userID int64) ([]DebtPayment, error)
+	// The open debts first, the smallest left first (« les unes après les
+	// autres »), then the settled ones.
+	ListDebts(ctx context.Context, userID int64) ([]ListDebtsRow, error)
 	ListDeviceTokensOfUsers(ctx context.Context, userIds []int64) ([]string, error)
 	// The phones of members with their language, for a push written by the
 	// server (each phone reads it in its language).
@@ -392,6 +427,11 @@ type Querier interface {
 	ListEventSessions(ctx context.Context, eventID int64) ([]EventSession, error)
 	// How many members used each feature since [since]: counts only, never who.
 	ListFeatureUsage(ctx context.Context, since time.Time) ([]ListFeatureUsageRow, error)
+	ListFinanceEntries(ctx context.Context, arg ListFinanceEntriesParams) ([]FinanceEntry, error)
+	ListFinanceEnvelopes(ctx context.Context, userID int64) ([]FinanceEnvelope, error)
+	// For the admins' counts: every member who signed, with the country of their
+	// profile when it is an ISO code ('' otherwise). Never a name.
+	ListFinanceProfilesWithCountry(ctx context.Context) ([]ListFinanceProfilesWithCountryRow, error)
 	// The circle of [user_id]: their authorities on the app and their disciples.
 	ListGameCircleIDs(ctx context.Context, userID int64) ([]int64, error)
 	// ----- the content: courses, levels, lessons, questions -----
@@ -512,6 +552,8 @@ type Querier interface {
 	ListUserRegistrations(ctx context.Context, arg ListUserRegistrationsParams) ([]EventRegistration, error)
 	ListUsers(ctx context.Context, arg ListUsersParams) ([]User, error)
 	ListUsersByRoles(ctx context.Context, roles []string) ([]User, error)
+	// The debt held until the transaction ends (AddDebtPaymentTx).
+	LockDebt(ctx context.Context, arg LockDebtParams) (int64, error)
 	// Taken before counting the registrations, so two people can't pass the
 	// capacity at the same time.
 	LockEvent(ctx context.Context, id int64) (Event, error)
@@ -533,6 +575,13 @@ type Querier interface {
 	// The teachings of the merged speakers go to [into_id]; the others are
 	// archived. The name of each teaching follows through its before-save trigger.
 	MergeTeachingSpeakers(ctx context.Context, arg MergeTeachingSpeakersParams) error
+	// The envelopes of a month: those in use, and the archived ones that have
+	// expenses in it; what was planned (0 without a budget) and spent.
+	MonthEnvelopes(ctx context.Context, arg MonthEnvelopesParams) ([]MonthEnvelopesRow, error)
+	// MonthEnvelopes without opening the month, for the views of others (an
+	// authority, the admins): a month with no budget yet reads the budget it
+	// would copy (CopyFinanceBudgets), and nothing is written.
+	MonthEnvelopesAsIs(ctx context.Context, arg MonthEnvelopesAsIsParams) ([]MonthEnvelopesAsIsRow, error)
 	RecordPremiumRenewalAttempt(ctx context.Context, arg RecordPremiumRenewalAttemptParams) error
 	// An account made with Google or Apple: its password is a random one nobody
 	// knows (has_password false) until the member chooses one.
@@ -559,11 +608,15 @@ type Querier interface {
 	SetAsideGameLessonPositions(ctx context.Context, levelID int64) error
 	// (course, position) is unique: the positions leave the way first.
 	SetAsideGameLevelPositions(ctx context.Context, courseID int64) error
+	// Whether [user_id] shares their monthly finance balance (percents, yes/no,
+	// never an amount) with this authority.
+	SetAuthorityFinanceSharing(ctx context.Context, arg SetAuthorityFinanceSharingParams) (Authority, error)
 	// Whether [user_id] shares their reports with this authority (disciple maker or not).
 	SetAuthoritySharing(ctx context.Context, arg SetAuthoritySharingParams) (Authority, error)
 	// A new account is not confirmed until its test arrives.
 	SetEventPayoutAccount(ctx context.Context, arg SetEventPayoutAccountParams) (Event, error)
 	SetEventSeries(ctx context.Context, arg SetEventSeriesParams) error
+	SetFinanceBudget(ctx context.Context, arg SetFinanceBudgetParams) error
 	SetGameLessonPosition(ctx context.Context, arg SetGameLessonPositionParams) error
 	SetGameLevelPosition(ctx context.Context, arg SetGameLevelPositionParams) error
 	SetGameQuestionPosition(ctx context.Context, arg SetGameQuestionPositionParams) error
@@ -605,10 +658,13 @@ type Querier interface {
 	// tracks_quantity / tracks_duration stay fixed: past entries were saved with them.
 	UpdateActivityType(ctx context.Context, arg UpdateActivityTypeParams) (ActivityType, error)
 	UpdateAuthority(ctx context.Context, arg UpdateAuthorityParams) (Authority, error)
+	UpdateDebt(ctx context.Context, arg UpdateDebtParams) (Debt, error)
 	// published_at stays the date of the first publication.
 	UpdateDocument(ctx context.Context, arg UpdateDocumentParams) (int64, error)
 	UpdateDocumentCategory(ctx context.Context, arg UpdateDocumentCategoryParams) (DocumentCategory, error)
 	UpdateEvent(ctx context.Context, arg UpdateEventParams) (Event, error)
+	UpdateFinanceEntry(ctx context.Context, arg UpdateFinanceEntryParams) (FinanceEntry, error)
+	UpdateFinanceEnvelope(ctx context.Context, arg UpdateFinanceEnvelopeParams) (FinanceEnvelope, error)
 	UpdateGameCourse(ctx context.Context, arg UpdateGameCourseParams) error
 	UpdateGameLesson(ctx context.Context, arg UpdateGameLessonParams) error
 	UpdateGameLevel(ctx context.Context, arg UpdateGameLevelParams) error
@@ -642,6 +698,7 @@ type Querier interface {
 	// A token already known moves to the member signed in now on that phone.
 	UpsertDevice(ctx context.Context, arg UpsertDeviceParams) (Device, error)
 	UpsertEventRegistration(ctx context.Context, arg UpsertEventRegistrationParams) (EventRegistration, error)
+	UpsertFinanceProfile(ctx context.Context, arg UpsertFinanceProfileParams) (FinanceProfile, error)
 	// ----- the import of a course (admins) -----
 	UpsertGameCourse(ctx context.Context, arg UpsertGameCourseParams) (int64, error)
 	// Keeps the best play of the lesson.

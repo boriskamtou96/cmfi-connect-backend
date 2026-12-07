@@ -17,7 +17,7 @@ const answerAuthorityRequest = `-- name: AnswerAuthorityRequest :one
 UPDATE authorities
 SET status = $3
 WHERE id = $1 AND linked_user_id = $2 AND status = 'pending'
-RETURNING id, first_name, last_name, phone_number, email, is_disciple_maker, created_at, user_id, linked_user_id, status, shares_regularity
+RETURNING id, first_name, last_name, phone_number, email, is_disciple_maker, created_at, user_id, linked_user_id, status, shares_regularity, shares_finances
 `
 
 type AnswerAuthorityRequestParams struct {
@@ -41,6 +41,7 @@ func (q *Queries) AnswerAuthorityRequest(ctx context.Context, arg AnswerAuthorit
 		&i.LinkedUserID,
 		&i.Status,
 		&i.SharesRegularity,
+		&i.SharesFinances,
 	)
 	return i, err
 }
@@ -82,7 +83,7 @@ func (q *Queries) CreateDiscipleNudge(ctx context.Context, authorityID int64) er
 const createUserAuthority = `-- name: CreateUserAuthority :one
 INSERT INTO authorities (first_name, last_name, phone_number, email, is_disciple_maker, user_id, linked_user_id, status)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, first_name, last_name, phone_number, email, is_disciple_maker, created_at, user_id, linked_user_id, status, shares_regularity
+RETURNING id, first_name, last_name, phone_number, email, is_disciple_maker, created_at, user_id, linked_user_id, status, shares_regularity, shares_finances
 `
 
 type CreateUserAuthorityParams struct {
@@ -120,6 +121,7 @@ func (q *Queries) CreateUserAuthority(ctx context.Context, arg CreateUserAuthori
 		&i.LinkedUserID,
 		&i.Status,
 		&i.SharesRegularity,
+		&i.SharesFinances,
 	)
 	return i, err
 }
@@ -140,7 +142,7 @@ func (q *Queries) DeleteAuthority(ctx context.Context, arg DeleteAuthorityParams
 }
 
 const getAuthorityById = `-- name: GetAuthorityById :one
-SELECT id, first_name, last_name, phone_number, email, is_disciple_maker, created_at, user_id, linked_user_id, status, shares_regularity
+SELECT id, first_name, last_name, phone_number, email, is_disciple_maker, created_at, user_id, linked_user_id, status, shares_regularity, shares_finances
 FROM authorities
 WHERE id = $1
 LIMIT 1
@@ -161,12 +163,13 @@ func (q *Queries) GetAuthorityById(ctx context.Context, id int64) (Authority, er
 		&i.LinkedUserID,
 		&i.Status,
 		&i.SharesRegularity,
+		&i.SharesFinances,
 	)
 	return i, err
 }
 
 const getUserAuthorities = `-- name: GetUserAuthorities :many
-SELECT id, first_name, last_name, phone_number, email, is_disciple_maker, created_at, user_id, linked_user_id, status, shares_regularity
+SELECT id, first_name, last_name, phone_number, email, is_disciple_maker, created_at, user_id, linked_user_id, status, shares_regularity, shares_finances
 FROM authorities
 WHERE user_id = $1
 ORDER BY id DESC
@@ -201,6 +204,7 @@ func (q *Queries) GetUserAuthorities(ctx context.Context, arg GetUserAuthorities
 			&i.LinkedUserID,
 			&i.Status,
 			&i.SharesRegularity,
+			&i.SharesFinances,
 		); err != nil {
 			return nil, err
 		}
@@ -261,7 +265,7 @@ func (q *Queries) ListAcceptedDiscipleLinks(ctx context.Context, arg ListAccepte
 }
 
 const listAuthorityRequests = `-- name: ListAuthorityRequests :many
-SELECT id, first_name, last_name, phone_number, email, is_disciple_maker, created_at, user_id, linked_user_id, status, shares_regularity
+SELECT id, first_name, last_name, phone_number, email, is_disciple_maker, created_at, user_id, linked_user_id, status, shares_regularity, shares_finances
 FROM authorities
 WHERE linked_user_id = $1 AND status = 'pending'
 ORDER BY created_at DESC
@@ -289,6 +293,7 @@ func (q *Queries) ListAuthorityRequests(ctx context.Context, linkedUserID sql.Nu
 			&i.LinkedUserID,
 			&i.Status,
 			&i.SharesRegularity,
+			&i.SharesFinances,
 		); err != nil {
 			return nil, err
 		}
@@ -401,7 +406,7 @@ const makeDiscipleMaker = `-- name: MakeDiscipleMaker :one
 UPDATE authorities
 SET is_disciple_maker = true
 WHERE id = $1 AND user_id = $2 AND status <> 'declined'
-RETURNING id, first_name, last_name, phone_number, email, is_disciple_maker, created_at, user_id, linked_user_id, status, shares_regularity
+RETURNING id, first_name, last_name, phone_number, email, is_disciple_maker, created_at, user_id, linked_user_id, status, shares_regularity, shares_finances
 `
 
 type MakeDiscipleMakerParams struct {
@@ -425,6 +430,42 @@ func (q *Queries) MakeDiscipleMaker(ctx context.Context, arg MakeDiscipleMakerPa
 		&i.LinkedUserID,
 		&i.Status,
 		&i.SharesRegularity,
+		&i.SharesFinances,
+	)
+	return i, err
+}
+
+const setAuthorityFinanceSharing = `-- name: SetAuthorityFinanceSharing :one
+UPDATE authorities
+SET shares_finances = $3
+WHERE id = $1 AND user_id = $2
+RETURNING id, first_name, last_name, phone_number, email, is_disciple_maker, created_at, user_id, linked_user_id, status, shares_regularity, shares_finances
+`
+
+type SetAuthorityFinanceSharingParams struct {
+	ID             int64 `json:"id"`
+	UserID         int64 `json:"user_id"`
+	SharesFinances bool  `json:"shares_finances"`
+}
+
+// Whether [user_id] shares their monthly finance balance (percents, yes/no,
+// never an amount) with this authority.
+func (q *Queries) SetAuthorityFinanceSharing(ctx context.Context, arg SetAuthorityFinanceSharingParams) (Authority, error) {
+	row := q.db.QueryRowContext(ctx, setAuthorityFinanceSharing, arg.ID, arg.UserID, arg.SharesFinances)
+	var i Authority
+	err := row.Scan(
+		&i.ID,
+		&i.FirstName,
+		&i.LastName,
+		&i.PhoneNumber,
+		&i.Email,
+		&i.IsDiscipleMaker,
+		&i.CreatedAt,
+		&i.UserID,
+		&i.LinkedUserID,
+		&i.Status,
+		&i.SharesRegularity,
+		&i.SharesFinances,
 	)
 	return i, err
 }
@@ -433,7 +474,7 @@ const setAuthoritySharing = `-- name: SetAuthoritySharing :one
 UPDATE authorities
 SET shares_regularity = $3
 WHERE id = $1 AND user_id = $2
-RETURNING id, first_name, last_name, phone_number, email, is_disciple_maker, created_at, user_id, linked_user_id, status, shares_regularity
+RETURNING id, first_name, last_name, phone_number, email, is_disciple_maker, created_at, user_id, linked_user_id, status, shares_regularity, shares_finances
 `
 
 type SetAuthoritySharingParams struct {
@@ -458,6 +499,7 @@ func (q *Queries) SetAuthoritySharing(ctx context.Context, arg SetAuthorityShari
 		&i.LinkedUserID,
 		&i.Status,
 		&i.SharesRegularity,
+		&i.SharesFinances,
 	)
 	return i, err
 }
@@ -470,7 +512,7 @@ SET first_name = COALESCE($2, first_name),
     email = COALESCE($5, email),
     is_disciple_maker = COALESCE($6, is_disciple_maker)
 WHERE user_id = $1
-RETURNING id, first_name, last_name, phone_number, email, is_disciple_maker, created_at, user_id, linked_user_id, status, shares_regularity
+RETURNING id, first_name, last_name, phone_number, email, is_disciple_maker, created_at, user_id, linked_user_id, status, shares_regularity, shares_finances
 `
 
 type UpdateAuthorityParams struct {
@@ -504,6 +546,7 @@ func (q *Queries) UpdateAuthority(ctx context.Context, arg UpdateAuthorityParams
 		&i.LinkedUserID,
 		&i.Status,
 		&i.SharesRegularity,
+		&i.SharesFinances,
 	)
 	return i, err
 }
