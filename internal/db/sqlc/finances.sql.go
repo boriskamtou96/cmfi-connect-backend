@@ -69,6 +69,23 @@ func (q *Queries) ArchiveFinanceEnvelope(ctx context.Context, arg ArchiveFinance
 	return result.RowsAffected()
 }
 
+const clearEnvelopeBudgetsFrom = `-- name: ClearEnvelopeBudgetsFrom :exec
+DELETE FROM finance_budgets
+WHERE envelope_id = $1::bigint AND month >= $2::date
+`
+
+type ClearEnvelopeBudgetsFromParams struct {
+	EnvelopeID int64     `json:"envelope_id"`
+	FromMonth  time.Time `json:"from_month"`
+}
+
+// A share given or changed decides from from_month on: what was typed or
+// copied there for the envelope goes.
+func (q *Queries) ClearEnvelopeBudgetsFrom(ctx context.Context, arg ClearEnvelopeBudgetsFromParams) error {
+	_, err := q.db.ExecContext(ctx, clearEnvelopeBudgetsFrom, arg.EnvelopeID, arg.FromMonth)
+	return err
+}
+
 const copyFinanceBudgets = `-- name: CopyFinanceBudgets :exec
 INSERT INTO finance_budgets (envelope_id, month, planned)
 SELECT b.envelope_id, $1::date, b.planned
@@ -76,12 +93,15 @@ FROM finance_budgets b
 JOIN finance_envelopes e ON e.id = b.envelope_id
 WHERE e.user_id = $2::bigint
   AND e.archived_at IS NULL
+  AND e.share_percent IS NULL AND e.share_amount IS NULL
   AND NOT EXISTS (SELECT 1 FROM finance_budgets b3
                   JOIN finance_envelopes e3 ON e3.id = b3.envelope_id
-                  WHERE e3.user_id = $2::bigint AND b3.month = $1::date)
+                  WHERE e3.user_id = $2::bigint AND b3.month = $1::date
+                    AND e3.share_percent IS NULL AND e3.share_amount IS NULL)
   AND b.month = (SELECT MAX(b2.month) FROM finance_budgets b2
                  JOIN finance_envelopes e2 ON e2.id = b2.envelope_id
-                 WHERE e2.user_id = $2::bigint AND b2.month < $1::date)
+                 WHERE e2.user_id = $2::bigint AND b2.month < $1::date
+                   AND e2.share_percent IS NULL AND e2.share_amount IS NULL)
 ON CONFLICT DO NOTHING
 `
 
@@ -92,7 +112,8 @@ type CopyFinanceBudgetsParams struct {
 
 // A month opened for the first time, with no budget yet, takes the planned
 // amounts of the last month before it that has some (archived envelopes left
-// out). Changing it afterwards changes that month only.
+// out). Changing it afterwards changes that month only. Only the envelopes
+// planned by hand: one with a share is never copied, its share plans it.
 func (q *Queries) CopyFinanceBudgets(ctx context.Context, arg CopyFinanceBudgetsParams) error {
 	_, err := q.db.ExecContext(ctx, copyFinanceBudgets, arg.Month, arg.UserID)
 	return err
@@ -188,21 +209,31 @@ func (q *Queries) CreateFinanceEntry(ctx context.Context, arg CreateFinanceEntry
 }
 
 const createFinanceEnvelope = `-- name: CreateFinanceEnvelope :one
-INSERT INTO finance_envelopes (user_id, name, position)
+INSERT INTO finance_envelopes (user_id, name, position, category, share_percent, share_amount)
 VALUES ($1::bigint, $2::text,
         COALESCE((SELECT MAX(position) + 1 FROM finance_envelopes
-                  WHERE user_id = $1::bigint AND archived_at IS NULL), 0))
-RETURNING id, user_id, name, position, archived_at, created_at
+                  WHERE user_id = $1::bigint AND archived_at IS NULL), 0),
+        $3, $4, $5)
+RETURNING id, user_id, name, position, archived_at, created_at, category, share_percent, share_amount
 `
 
 type CreateFinanceEnvelopeParams struct {
-	UserID int64  `json:"user_id"`
-	Name   string `json:"name"`
+	UserID       int64          `json:"user_id"`
+	Name         string         `json:"name"`
+	Category     sql.NullString `json:"category"`
+	SharePercent sql.NullInt16  `json:"share_percent"`
+	ShareAmount  sql.NullInt64  `json:"share_amount"`
 }
 
 // A new envelope comes last.
 func (q *Queries) CreateFinanceEnvelope(ctx context.Context, arg CreateFinanceEnvelopeParams) (FinanceEnvelope, error) {
-	row := q.db.QueryRowContext(ctx, createFinanceEnvelope, arg.UserID, arg.Name)
+	row := q.db.QueryRowContext(ctx, createFinanceEnvelope,
+		arg.UserID,
+		arg.Name,
+		arg.Category,
+		arg.SharePercent,
+		arg.ShareAmount,
+	)
 	var i FinanceEnvelope
 	err := row.Scan(
 		&i.ID,
@@ -211,6 +242,9 @@ func (q *Queries) CreateFinanceEnvelope(ctx context.Context, arg CreateFinanceEn
 		&i.Position,
 		&i.ArchivedAt,
 		&i.CreatedAt,
+		&i.Category,
+		&i.SharePercent,
+		&i.ShareAmount,
 	)
 	return i, err
 }
@@ -295,6 +329,22 @@ func (q *Queries) DeleteDebtPayment(ctx context.Context, arg DeleteDebtPaymentPa
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const deleteFinanceBudget = `-- name: DeleteFinanceBudget :exec
+DELETE FROM finance_budgets WHERE envelope_id = $1 AND month = $2
+`
+
+type DeleteFinanceBudgetParams struct {
+	EnvelopeID int64     `json:"envelope_id"`
+	Month      time.Time `json:"month"`
+}
+
+// « Revenir au montant automatique »: the amount typed for that month goes,
+// the share of the envelope decides again.
+func (q *Queries) DeleteFinanceBudget(ctx context.Context, arg DeleteFinanceBudgetParams) error {
+	_, err := q.db.ExecContext(ctx, deleteFinanceBudget, arg.EnvelopeID, arg.Month)
+	return err
 }
 
 const deleteFinanceEntry = `-- name: DeleteFinanceEntry :execrows
@@ -397,6 +447,64 @@ func (q *Queries) FinanceTotals(ctx context.Context, arg FinanceTotalsParams) (F
 	return i, err
 }
 
+const firstFinanceBudgetMonth = `-- name: FirstFinanceBudgetMonth :one
+SELECT COALESCE(MIN(b.month), DATE '9999-01-01')::date AS month
+FROM finance_budgets b
+JOIN finance_envelopes e ON e.id = b.envelope_id
+WHERE e.user_id = $1 AND e.share_percent IS NULL AND e.share_amount IS NULL
+`
+
+// The first month the member planned something by hand in ('9999-01-01'
+// when none).
+func (q *Queries) FirstFinanceBudgetMonth(ctx context.Context, userID int64) (time.Time, error) {
+	row := q.db.QueryRowContext(ctx, firstFinanceBudgetMonth, userID)
+	var month time.Time
+	err := row.Scan(&month)
+	return month, err
+}
+
+const freezeEnvelopeBudgets = `-- name: FreezeEnvelopeBudgets :exec
+INSERT INTO finance_budgets (envelope_id, month, planned)
+SELECT $1::bigint, m.month::date,
+       COALESCE($2::bigint,
+                ((SELECT COALESCE(SUM(f.amount), 0)::bigint FROM finance_entries f
+                  WHERE f.user_id = $3::bigint AND f.kind = 'income'
+                    AND f.day >= m.month AND f.day < m.month + INTERVAL '1 month')
+                 * $4::bigint + 50) / 100,
+                0)::bigint
+FROM generate_series(
+         LEAST((SELECT date_trunc('month', MIN(f0.day)::timestamp) FROM finance_entries f0
+                WHERE f0.user_id = $3::bigint),
+               (SELECT MIN(b0.month) FROM finance_budgets b0
+                JOIN finance_envelopes e0 ON e0.id = b0.envelope_id
+                WHERE e0.user_id = $3::bigint))::timestamp,
+         $5::timestamp, INTERVAL '1 month') AS m(month)
+ON CONFLICT DO NOTHING
+`
+
+type FreezeEnvelopeBudgetsParams struct {
+	EnvelopeID   int64         `json:"envelope_id"`
+	ShareAmount  sql.NullInt64 `json:"share_amount"`
+	UserID       int64         `json:"user_id"`
+	SharePercent sql.NullInt64 `json:"share_percent"`
+	LastMonth    time.Time     `json:"last_month"`
+}
+
+// Before the share of an envelope changes: every month from the member's
+// first one to last_month that has no amount for it keeps, as an amount,
+// what the share it had (share_amount, else share_percent of the month's
+// incomes, else nothing) planned there. The past doesn't move afterwards.
+func (q *Queries) FreezeEnvelopeBudgets(ctx context.Context, arg FreezeEnvelopeBudgetsParams) error {
+	_, err := q.db.ExecContext(ctx, freezeEnvelopeBudgets,
+		arg.EnvelopeID,
+		arg.ShareAmount,
+		arg.UserID,
+		arg.SharePercent,
+		arg.LastMonth,
+	)
+	return err
+}
+
 const getDebt = `-- name: GetDebt :one
 SELECT d.id, d.user_id, d.creditor, d.amount, d.started_on, d.due_on, d.note, d.created_at,
        COALESCE((SELECT SUM(p.amount) FROM debt_payments p WHERE p.debt_id = d.id), 0)::bigint AS paid
@@ -464,7 +572,7 @@ func (q *Queries) GetFinanceEntry(ctx context.Context, arg GetFinanceEntryParams
 }
 
 const getFinanceEnvelope = `-- name: GetFinanceEnvelope :one
-SELECT id, user_id, name, position, archived_at, created_at FROM finance_envelopes WHERE id = $1 AND user_id = $2
+SELECT id, user_id, name, position, archived_at, created_at, category, share_percent, share_amount FROM finance_envelopes WHERE id = $1 AND user_id = $2
 `
 
 type GetFinanceEnvelopeParams struct {
@@ -482,13 +590,16 @@ func (q *Queries) GetFinanceEnvelope(ctx context.Context, arg GetFinanceEnvelope
 		&i.Position,
 		&i.ArchivedAt,
 		&i.CreatedAt,
+		&i.Category,
+		&i.SharePercent,
+		&i.ShareAmount,
 	)
 	return i, err
 }
 
 const getFinanceProfile = `-- name: GetFinanceProfile :one
 
-SELECT user_id, currency, budget_commitment, tithe_commitment, offering_commitment, savings_percent, has_savings, savings_start, in_debt, debt_steps, committed_at, updated_at FROM finance_profiles WHERE user_id = $1
+SELECT user_id, currency, budget_commitment, tithe_commitment, offering_commitment, savings_percent, has_savings, savings_start, in_debt, debt_steps, committed_at, updated_at, offering_percent FROM finance_profiles WHERE user_id = $1
 `
 
 // Mes finances: each member's own (see migration 000051).
@@ -508,6 +619,7 @@ func (q *Queries) GetFinanceProfile(ctx context.Context, userID int64) (FinanceP
 		pq.Array(&i.DebtSteps),
 		&i.CommittedAt,
 		&i.UpdatedAt,
+		&i.OfferingPercent,
 	)
 	return i, err
 }
@@ -651,7 +763,7 @@ func (q *Queries) ListFinanceEntries(ctx context.Context, arg ListFinanceEntries
 }
 
 const listFinanceEnvelopes = `-- name: ListFinanceEnvelopes :many
-SELECT id, user_id, name, position, archived_at, created_at FROM finance_envelopes
+SELECT id, user_id, name, position, archived_at, created_at, category, share_percent, share_amount FROM finance_envelopes
 WHERE user_id = $1 AND archived_at IS NULL
 ORDER BY position, id
 `
@@ -672,6 +784,9 @@ func (q *Queries) ListFinanceEnvelopes(ctx context.Context, userID int64) ([]Fin
 			&i.Position,
 			&i.ArchivedAt,
 			&i.CreatedAt,
+			&i.Category,
+			&i.SharePercent,
+			&i.ShareAmount,
 		); err != nil {
 			return nil, err
 		}
@@ -687,7 +802,7 @@ func (q *Queries) ListFinanceEnvelopes(ctx context.Context, userID int64) ([]Fin
 }
 
 const listFinanceProfilesWithCountry = `-- name: ListFinanceProfilesWithCountry :many
-SELECT fp.user_id, fp.currency, fp.budget_commitment, fp.tithe_commitment, fp.offering_commitment, fp.savings_percent, fp.has_savings, fp.savings_start, fp.in_debt, fp.debt_steps, fp.committed_at, fp.updated_at,
+SELECT fp.user_id, fp.currency, fp.budget_commitment, fp.tithe_commitment, fp.offering_commitment, fp.savings_percent, fp.has_savings, fp.savings_start, fp.in_debt, fp.debt_steps, fp.committed_at, fp.updated_at, fp.offering_percent,
        (CASE WHEN p.country ~ '^[A-Za-z]{2}$' THEN upper(p.country) ELSE '' END)::text AS country
 FROM finance_profiles fp
 LEFT JOIN profiles p ON p.user_id = fp.user_id
@@ -707,6 +822,7 @@ type ListFinanceProfilesWithCountryRow struct {
 	DebtSteps          []bool        `json:"debt_steps"`
 	CommittedAt        time.Time     `json:"committed_at"`
 	UpdatedAt          time.Time     `json:"updated_at"`
+	OfferingPercent    sql.NullInt16 `json:"offering_percent"`
 	Country            string        `json:"country"`
 }
 
@@ -734,6 +850,7 @@ func (q *Queries) ListFinanceProfilesWithCountry(ctx context.Context) ([]ListFin
 			pq.Array(&i.DebtSteps),
 			&i.CommittedAt,
 			&i.UpdatedAt,
+			&i.OfferingPercent,
 			&i.Country,
 		); err != nil {
 			return nil, err
@@ -768,9 +885,47 @@ func (q *Queries) LockDebt(ctx context.Context, arg LockDebtParams) (int64, erro
 	return id, err
 }
 
+const lockFinanceEnvelope = `-- name: LockFinanceEnvelope :one
+SELECT id, user_id, name, position, archived_at, created_at, category, share_percent, share_amount FROM finance_envelopes
+WHERE id = $1 AND user_id = $2 AND archived_at IS NULL
+FOR UPDATE
+`
+
+type LockFinanceEnvelopeParams struct {
+	ID     int64 `json:"id"`
+	UserID int64 `json:"user_id"`
+}
+
+// The envelope in use, held until the transaction ends (UpdateFinanceEnvelopeTx).
+func (q *Queries) LockFinanceEnvelope(ctx context.Context, arg LockFinanceEnvelopeParams) (FinanceEnvelope, error) {
+	row := q.db.QueryRowContext(ctx, lockFinanceEnvelope, arg.ID, arg.UserID)
+	var i FinanceEnvelope
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Name,
+		&i.Position,
+		&i.ArchivedAt,
+		&i.CreatedAt,
+		&i.Category,
+		&i.SharePercent,
+		&i.ShareAmount,
+	)
+	return i, err
+}
+
 const monthEnvelopes = `-- name: MonthEnvelopes :many
+WITH income AS (
+    SELECT COALESCE(SUM(f.amount), 0)::bigint AS total FROM finance_entries f
+    WHERE f.user_id = $3::bigint AND f.kind = 'income'
+      AND f.day >= $1::date AND f.day < $2::date
+)
 SELECT e.id, e.name, e.position, (e.archived_at IS NOT NULL)::boolean AS archived,
-       COALESCE(b.planned, 0)::bigint AS planned,
+       e.category, e.share_percent, e.share_amount,
+       (b.envelope_id IS NOT NULL
+        AND (e.share_percent IS NOT NULL OR e.share_amount IS NOT NULL))::boolean AS adjusted,
+       COALESCE(b.planned, e.share_amount,
+                ((SELECT total FROM income) * e.share_percent + 50) / 100, 0)::bigint AS planned,
        COALESCE((SELECT SUM(f.amount) FROM finance_entries f
                  WHERE f.envelope_id = e.id
                    AND f.day >= $1::date AND f.day < $2::date), 0)::bigint AS spent
@@ -791,16 +946,23 @@ type MonthEnvelopesParams struct {
 }
 
 type MonthEnvelopesRow struct {
-	ID       int64  `json:"id"`
-	Name     string `json:"name"`
-	Position int32  `json:"position"`
-	Archived bool   `json:"archived"`
-	Planned  int64  `json:"planned"`
-	Spent    int64  `json:"spent"`
+	ID           int64          `json:"id"`
+	Name         string         `json:"name"`
+	Position     int32          `json:"position"`
+	Archived     bool           `json:"archived"`
+	Category     sql.NullString `json:"category"`
+	SharePercent sql.NullInt16  `json:"share_percent"`
+	ShareAmount  sql.NullInt64  `json:"share_amount"`
+	Adjusted     bool           `json:"adjusted"`
+	Planned      int64          `json:"planned"`
+	Spent        int64          `json:"spent"`
 }
 
 // The envelopes of a month: those in use, and the archived ones that have
-// expenses in it; what was planned (0 without a budget) and spent.
+// expenses in it; what was spent, and what is planned: the amount kept for
+// that month, else the fixed amount of the envelope, else its percent of the
+// month's incomes (rounded to the nearest), else nothing. [adjusted]: an
+// envelope with a share whose month has an amount of its own.
 func (q *Queries) MonthEnvelopes(ctx context.Context, arg MonthEnvelopesParams) ([]MonthEnvelopesRow, error) {
 	rows, err := q.db.QueryContext(ctx, monthEnvelopes, arg.MonthStart, arg.NextMonth, arg.UserID)
 	if err != nil {
@@ -815,6 +977,10 @@ func (q *Queries) MonthEnvelopes(ctx context.Context, arg MonthEnvelopesParams) 
 			&i.Name,
 			&i.Position,
 			&i.Archived,
+			&i.Category,
+			&i.SharePercent,
+			&i.ShareAmount,
+			&i.Adjusted,
 			&i.Planned,
 			&i.Spent,
 		); err != nil {
@@ -835,22 +1001,35 @@ const monthEnvelopesAsIs = `-- name: MonthEnvelopesAsIs :many
 WITH has_budget AS (
     SELECT EXISTS (SELECT 1 FROM finance_budgets b0
                    JOIN finance_envelopes e0 ON e0.id = b0.envelope_id
-                   WHERE e0.user_id = $3::bigint AND b0.month = $1::date) AS yes
+                   WHERE e0.user_id = $3::bigint AND b0.month = $1::date
+                     AND e0.share_percent IS NULL AND e0.share_amount IS NULL) AS yes
 ), source AS (
-    SELECT CASE WHEN (SELECT yes FROM has_budget) THEN $1::date
-                ELSE (SELECT MAX(b2.month) FROM finance_budgets b2
-                      JOIN finance_envelopes e2 ON e2.id = b2.envelope_id
-                      WHERE e2.user_id = $3::bigint AND b2.month < $1::date)
-           END AS month
+    SELECT MAX(b2.month) AS month FROM finance_budgets b2
+    JOIN finance_envelopes e2 ON e2.id = b2.envelope_id
+    WHERE e2.user_id = $3::bigint AND b2.month < $1::date
+      AND e2.share_percent IS NULL AND e2.share_amount IS NULL
+), income AS (
+    SELECT COALESCE(SUM(f.amount), 0)::bigint AS total FROM finance_entries f
+    WHERE f.user_id = $3::bigint AND f.kind = 'income'
+      AND f.day >= $1::date AND f.day < $2::date
 )
 SELECT e.id, e.name, e.position, (e.archived_at IS NOT NULL)::boolean AS archived,
-       COALESCE(b.planned, 0)::bigint AS planned,
+       e.category, e.share_percent, e.share_amount,
+       (b.envelope_id IS NOT NULL
+        AND (e.share_percent IS NOT NULL OR e.share_amount IS NOT NULL))::boolean AS adjusted,
+       COALESCE(b.planned, e.share_amount,
+                ((SELECT total FROM income) * e.share_percent + 50) / 100,
+                copied.planned, 0)::bigint AS planned,
        COALESCE((SELECT SUM(f.amount) FROM finance_entries f
                  WHERE f.envelope_id = e.id
                    AND f.day >= $1::date AND f.day < $2::date), 0)::bigint AS spent
 FROM finance_envelopes e
-LEFT JOIN finance_budgets b ON b.envelope_id = e.id AND b.month = (SELECT month FROM source)
-     AND ((SELECT yes FROM has_budget) OR e.archived_at IS NULL)
+LEFT JOIN finance_budgets b ON b.envelope_id = e.id AND b.month = $1::date
+LEFT JOIN finance_budgets copied ON copied.envelope_id = e.id
+     AND copied.month = (SELECT month FROM source)
+     AND NOT (SELECT yes FROM has_budget)
+     AND e.archived_at IS NULL
+     AND e.share_percent IS NULL AND e.share_amount IS NULL
 WHERE e.user_id = $3::bigint
   AND (e.archived_at IS NULL
        OR EXISTS (SELECT 1 FROM finance_entries f
@@ -866,17 +1045,21 @@ type MonthEnvelopesAsIsParams struct {
 }
 
 type MonthEnvelopesAsIsRow struct {
-	ID       int64  `json:"id"`
-	Name     string `json:"name"`
-	Position int32  `json:"position"`
-	Archived bool   `json:"archived"`
-	Planned  int64  `json:"planned"`
-	Spent    int64  `json:"spent"`
+	ID           int64          `json:"id"`
+	Name         string         `json:"name"`
+	Position     int32          `json:"position"`
+	Archived     bool           `json:"archived"`
+	Category     sql.NullString `json:"category"`
+	SharePercent sql.NullInt16  `json:"share_percent"`
+	ShareAmount  sql.NullInt64  `json:"share_amount"`
+	Adjusted     bool           `json:"adjusted"`
+	Planned      int64          `json:"planned"`
+	Spent        int64          `json:"spent"`
 }
 
 // MonthEnvelopes without opening the month, for the views of others (an
-// authority, the admins): a month with no budget yet reads the budget it
-// would copy (CopyFinanceBudgets), and nothing is written.
+// authority, the admins): a month with no budget by hand yet reads the one
+// it would copy (CopyFinanceBudgets), and nothing is written.
 func (q *Queries) MonthEnvelopesAsIs(ctx context.Context, arg MonthEnvelopesAsIsParams) ([]MonthEnvelopesAsIsRow, error) {
 	rows, err := q.db.QueryContext(ctx, monthEnvelopesAsIs, arg.MonthStart, arg.NextMonth, arg.UserID)
 	if err != nil {
@@ -891,6 +1074,10 @@ func (q *Queries) MonthEnvelopesAsIs(ctx context.Context, arg MonthEnvelopesAsIs
 			&i.Name,
 			&i.Position,
 			&i.Archived,
+			&i.Category,
+			&i.SharePercent,
+			&i.ShareAmount,
+			&i.Adjusted,
 			&i.Planned,
 			&i.Spent,
 		); err != nil {
@@ -1008,24 +1195,32 @@ func (q *Queries) UpdateFinanceEntry(ctx context.Context, arg UpdateFinanceEntry
 
 const updateFinanceEnvelope = `-- name: UpdateFinanceEnvelope :one
 UPDATE finance_envelopes
-SET name = $3, position = $4
+SET name = $3, position = $4, category = $5, share_percent = $6, share_amount = $7
 WHERE id = $1 AND user_id = $2 AND archived_at IS NULL
-RETURNING id, user_id, name, position, archived_at, created_at
+RETURNING id, user_id, name, position, archived_at, created_at, category, share_percent, share_amount
 `
 
 type UpdateFinanceEnvelopeParams struct {
-	ID       int64  `json:"id"`
-	UserID   int64  `json:"user_id"`
-	Name     string `json:"name"`
-	Position int32  `json:"position"`
+	ID           int64          `json:"id"`
+	UserID       int64          `json:"user_id"`
+	Name         string         `json:"name"`
+	Position     int32          `json:"position"`
+	Category     sql.NullString `json:"category"`
+	SharePercent sql.NullInt16  `json:"share_percent"`
+	ShareAmount  sql.NullInt64  `json:"share_amount"`
 }
 
+// Run it in UpdateFinanceEnvelopeTx: a share that changes leaves the past
+// months their amounts.
 func (q *Queries) UpdateFinanceEnvelope(ctx context.Context, arg UpdateFinanceEnvelopeParams) (FinanceEnvelope, error) {
 	row := q.db.QueryRowContext(ctx, updateFinanceEnvelope,
 		arg.ID,
 		arg.UserID,
 		arg.Name,
 		arg.Position,
+		arg.Category,
+		arg.SharePercent,
+		arg.ShareAmount,
 	)
 	var i FinanceEnvelope
 	err := row.Scan(
@@ -1035,14 +1230,18 @@ func (q *Queries) UpdateFinanceEnvelope(ctx context.Context, arg UpdateFinanceEn
 		&i.Position,
 		&i.ArchivedAt,
 		&i.CreatedAt,
+		&i.Category,
+		&i.SharePercent,
+		&i.ShareAmount,
 	)
 	return i, err
 }
 
 const upsertFinanceProfile = `-- name: UpsertFinanceProfile :one
 INSERT INTO finance_profiles (user_id, currency, budget_commitment, tithe_commitment,
-    offering_commitment, savings_percent, has_savings, savings_start, in_debt, debt_steps)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+    offering_commitment, savings_percent, has_savings, savings_start, in_debt, debt_steps,
+    offering_percent)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 ON CONFLICT (user_id) DO UPDATE
 SET currency = EXCLUDED.currency,
     budget_commitment = EXCLUDED.budget_commitment,
@@ -1053,8 +1252,9 @@ SET currency = EXCLUDED.currency,
     savings_start = EXCLUDED.savings_start,
     in_debt = EXCLUDED.in_debt,
     debt_steps = EXCLUDED.debt_steps,
+    offering_percent = EXCLUDED.offering_percent,
     updated_at = now()
-RETURNING user_id, currency, budget_commitment, tithe_commitment, offering_commitment, savings_percent, has_savings, savings_start, in_debt, debt_steps, committed_at, updated_at
+RETURNING user_id, currency, budget_commitment, tithe_commitment, offering_commitment, savings_percent, has_savings, savings_start, in_debt, debt_steps, committed_at, updated_at, offering_percent
 `
 
 type UpsertFinanceProfileParams struct {
@@ -1068,6 +1268,7 @@ type UpsertFinanceProfileParams struct {
 	SavingsStart       int64         `json:"savings_start"`
 	InDebt             bool          `json:"in_debt"`
 	DebtSteps          []bool        `json:"debt_steps"`
+	OfferingPercent    sql.NullInt16 `json:"offering_percent"`
 }
 
 func (q *Queries) UpsertFinanceProfile(ctx context.Context, arg UpsertFinanceProfileParams) (FinanceProfile, error) {
@@ -1082,6 +1283,7 @@ func (q *Queries) UpsertFinanceProfile(ctx context.Context, arg UpsertFinancePro
 		arg.SavingsStart,
 		arg.InDebt,
 		pq.Array(arg.DebtSteps),
+		arg.OfferingPercent,
 	)
 	var i FinanceProfile
 	err := row.Scan(
@@ -1097,6 +1299,7 @@ func (q *Queries) UpsertFinanceProfile(ctx context.Context, arg UpsertFinancePro
 		pq.Array(&i.DebtSteps),
 		&i.CommittedAt,
 		&i.UpdatedAt,
+		&i.OfferingPercent,
 	)
 	return i, err
 }

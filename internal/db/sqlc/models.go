@@ -273,12 +273,15 @@ type FinanceEntry struct {
 }
 
 type FinanceEnvelope struct {
-	ID         int64        `json:"id"`
-	UserID     int64        `json:"user_id"`
-	Name       string       `json:"name"`
-	Position   int32        `json:"position"`
-	ArchivedAt sql.NullTime `json:"archived_at"`
-	CreatedAt  time.Time    `json:"created_at"`
+	ID           int64          `json:"id"`
+	UserID       int64          `json:"user_id"`
+	Name         string         `json:"name"`
+	Position     int32          `json:"position"`
+	ArchivedAt   sql.NullTime   `json:"archived_at"`
+	CreatedAt    time.Time      `json:"created_at"`
+	Category     sql.NullString `json:"category"`
+	SharePercent sql.NullInt16  `json:"share_percent"`
+	ShareAmount  sql.NullInt64  `json:"share_amount"`
 }
 
 type FinanceProfile struct {
@@ -294,6 +297,7 @@ type FinanceProfile struct {
 	DebtSteps          []bool        `json:"debt_steps"`
 	CommittedAt        time.Time     `json:"committed_at"`
 	UpdatedAt          time.Time     `json:"updated_at"`
+	OfferingPercent    sql.NullInt16 `json:"offering_percent"`
 }
 
 type GameCourse struct {

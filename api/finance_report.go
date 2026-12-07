@@ -35,8 +35,18 @@ type envelopeMonth struct {
 	Name     string `json:"name"`
 	Position int32  `json:"position"`
 	Archived bool   `json:"archived"`
-	Planned  int64  `json:"planned"`
-	Spent    int64  `json:"spent"`
+	// what it is for, null until chosen
+	Category *string `json:"category"`
+	// its share of the month: a percent of the incomes or a fixed amount;
+	// neither when it is planned by hand
+	SharePercent *int32 `json:"share_percent"`
+	ShareAmount  *int64 `json:"share_amount"`
+	// it has a share, and this month an amount of its own (typed, or kept
+	// from before the share changed)
+	Adjusted bool `json:"adjusted"`
+	// the month's own amount, else what the share gives (0 by hand)
+	Planned int64 `json:"planned"`
+	Spent   int64 `json:"spent"`
 }
 
 type financeReport struct {

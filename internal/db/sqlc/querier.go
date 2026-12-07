@@ -50,6 +50,9 @@ type Querier interface {
 	ClaimTeachingNotification(ctx context.Context, id int64) (ClaimTeachingNotificationRow, error)
 	// The disciple maker of [user_id] stays one of their authorities.
 	ClearDiscipleMaker(ctx context.Context, userID int64) error
+	// A share given or changed decides from from_month on: what was typed or
+	// copied there for the envelope goes.
+	ClearEnvelopeBudgetsFrom(ctx context.Context, arg ClearEnvelopeBudgetsFromParams) error
 	// The money arrived. No row when it was already known: done once. A
 	// payment said failed may still succeed later (Wajub tells it): the money
 	// is there, so it completes.
@@ -61,7 +64,8 @@ type Querier interface {
 	ConfirmEventPayoutAccount(ctx context.Context, arg ConfirmEventPayoutAccountParams) error
 	// A month opened for the first time, with no budget yet, takes the planned
 	// amounts of the last month before it that has some (archived envelopes left
-	// out). Changing it afterwards changes that month only.
+	// out). Changing it afterwards changes that month only. Only the envelopes
+	// planned by hand: one with a share is never copied, its share plans it.
 	CopyFinanceBudgets(ctx context.Context, arg CopyFinanceBudgetsParams) error
 	CountActiveGameQuestions(ctx context.Context, lessonID int64) (int64, error)
 	// Members who filled a report or made a retreat since [since].
@@ -198,6 +202,9 @@ type Querier interface {
 	DeleteEventPost(ctx context.Context, arg DeleteEventPostParams) (int64, error)
 	DeleteEventRegistration(ctx context.Context, arg DeleteEventRegistrationParams) (int64, error)
 	DeleteEventSessions(ctx context.Context, eventID int64) error
+	// « Revenir au montant automatique »: the amount typed for that month goes,
+	// the share of the envelope decides again.
+	DeleteFinanceBudget(ctx context.Context, arg DeleteFinanceBudgetParams) error
 	DeleteFinanceEntry(ctx context.Context, arg DeleteFinanceEntryParams) (int64, error)
 	DeleteFinanceEnvelope(ctx context.Context, arg DeleteFinanceEnvelopeParams) (int64, error)
 	// The course with its levels, lessons, questions and what was played of it.
@@ -244,6 +251,14 @@ type Querier interface {
 	// The month's sums by kind, and what the tithe carried over and the savings
 	// need: the incomes before the month, and up to its end.
 	FinanceTotals(ctx context.Context, arg FinanceTotalsParams) (FinanceTotalsRow, error)
+	// The first month the member planned something by hand in ('9999-01-01'
+	// when none).
+	FirstFinanceBudgetMonth(ctx context.Context, userID int64) (time.Time, error)
+	// Before the share of an envelope changes: every month from the member's
+	// first one to last_month that has no amount for it keeps, as an amount,
+	// what the share it had (share_amount, else share_percent of the month's
+	// incomes, else nothing) planned there. The past doesn't move afterwards.
+	FreezeEnvelopeBudgets(ctx context.Context, arg FreezeEnvelopeBudgetsParams) error
 	GetAdminGameLesson(ctx context.Context, id int64) (GetAdminGameLessonRow, error)
 	GetAdminGameLevel(ctx context.Context, id int64) (GetAdminGameLevelRow, error)
 	GetAdminGameQuestion(ctx context.Context, id int64) (GetAdminGameQuestionRow, error)
@@ -557,6 +572,8 @@ type Querier interface {
 	// Taken before counting the registrations, so two people can't pass the
 	// capacity at the same time.
 	LockEvent(ctx context.Context, id int64) (Event, error)
+	// The envelope in use, held until the transaction ends (UpdateFinanceEnvelopeTx).
+	LockFinanceEnvelope(ctx context.Context, arg LockFinanceEnvelopeParams) (FinanceEnvelope, error)
 	// Inside the transaction of a play: two plays of one member wait in line.
 	LockGamePlayer(ctx context.Context, userID int64) (GamePlayer, error)
 	LockImportunity(ctx context.Context, id int64) (Importunity, error)
@@ -576,11 +593,14 @@ type Querier interface {
 	// archived. The name of each teaching follows through its before-save trigger.
 	MergeTeachingSpeakers(ctx context.Context, arg MergeTeachingSpeakersParams) error
 	// The envelopes of a month: those in use, and the archived ones that have
-	// expenses in it; what was planned (0 without a budget) and spent.
+	// expenses in it; what was spent, and what is planned: the amount kept for
+	// that month, else the fixed amount of the envelope, else its percent of the
+	// month's incomes (rounded to the nearest), else nothing. [adjusted]: an
+	// envelope with a share whose month has an amount of its own.
 	MonthEnvelopes(ctx context.Context, arg MonthEnvelopesParams) ([]MonthEnvelopesRow, error)
 	// MonthEnvelopes without opening the month, for the views of others (an
-	// authority, the admins): a month with no budget yet reads the budget it
-	// would copy (CopyFinanceBudgets), and nothing is written.
+	// authority, the admins): a month with no budget by hand yet reads the one
+	// it would copy (CopyFinanceBudgets), and nothing is written.
 	MonthEnvelopesAsIs(ctx context.Context, arg MonthEnvelopesAsIsParams) ([]MonthEnvelopesAsIsRow, error)
 	RecordPremiumRenewalAttempt(ctx context.Context, arg RecordPremiumRenewalAttemptParams) error
 	// An account made with Google or Apple: its password is a random one nobody
@@ -664,6 +684,8 @@ type Querier interface {
 	UpdateDocumentCategory(ctx context.Context, arg UpdateDocumentCategoryParams) (DocumentCategory, error)
 	UpdateEvent(ctx context.Context, arg UpdateEventParams) (Event, error)
 	UpdateFinanceEntry(ctx context.Context, arg UpdateFinanceEntryParams) (FinanceEntry, error)
+	// Run it in UpdateFinanceEnvelopeTx: a share that changes leaves the past
+	// months their amounts.
 	UpdateFinanceEnvelope(ctx context.Context, arg UpdateFinanceEnvelopeParams) (FinanceEnvelope, error)
 	UpdateGameCourse(ctx context.Context, arg UpdateGameCourseParams) error
 	UpdateGameLesson(ctx context.Context, arg UpdateGameLessonParams) error
