@@ -387,6 +387,7 @@ func (s *Server) SetupRouter() *gin.Engine {
 			authorities.GET("/:id", s.getAuthorityById)
 			authorities.DELETE("/:id", s.deleteAuthority)
 			authorities.PUT("/:id/sharing", s.setAuthoritySharing)
+			authorities.PUT("/:id/finance-sharing", s.setAuthorityFinanceSharing)
 			authorities.PUT("/:id/disciple-maker", s.chooseDiscipleMaker)
 		}
 		// the members who chose the signed-in member as one of their authorities,
@@ -395,6 +396,8 @@ func (s *Server) SetupRouter() *gin.Engine {
 		r.GET("/disciples/overdue", authMiddleware(s.jwtAuthenticator), s.listOverdueDisciples)
 		r.POST("/disciples/nudge", authMiddleware(s.jwtAuthenticator), s.nudgeDisciples)
 		r.GET("/disciples/:id/reports", authMiddleware(s.jwtAuthenticator), s.listDiscipleReports)
+		// their month of Mes finances, in percents and yes/no, when they share it
+		r.GET("/disciples/:id/finances", authMiddleware(s.jwtAuthenticator), s.getDiscipleFinances)
 
 		// a period of reports sent in the app to the member authorities, and
 		// their answers

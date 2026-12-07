@@ -42,6 +42,9 @@ type authorityResponse struct {
 	// whether the owner shares their reports with them (a member, disciple
 	// maker or not): the items filled in and the percentages, never the note
 	SharesRegularity bool `json:"shares_regularity"`
+	// whether they share their monthly finance balance with them: percents
+	// and yes/no, never an amount
+	SharesFinances bool `json:"shares_finances"`
 }
 
 func nullable(value sql.NullString) *string {
@@ -91,6 +94,7 @@ func (s *Server) authorityResponses(c *gin.Context, authorities []db.Authority) 
 			CreatedAt:        authority.CreatedAt,
 			Status:           authority.Status,
 			SharesRegularity: authority.SharesRegularity,
+			SharesFinances:   authority.SharesFinances,
 		}
 		if card, ok := cards[authority.LinkedUserID.Int64]; ok && authority.LinkedUserID.Valid {
 			response.FirstName = card.FirstName
