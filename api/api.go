@@ -201,6 +201,8 @@ func (s *Server) SetupRouter() *gin.Engine {
 		{
 			admin.GET("/staff", s.listStaff)
 			admin.GET("/members", s.listAdminMembers)
+			// Mes finances: counts by country, small groups hidden
+			admin.GET("/finances/stats", s.adminFinanceStats)
 			admin.GET("/reports", s.adminListReports)
 			admin.PUT("/reports/:id/resolve", s.resolveReport)
 			admin.GET("/members/:id", s.getAdminMember)
