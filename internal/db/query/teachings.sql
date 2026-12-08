@@ -23,6 +23,8 @@ WHERE (sqlc.arg(with_drafts)::boolean OR t.published)
       WHERE word <> '' AND t.search_text NOT LIKE '%' || word || '%'
   ))
 ORDER BY t.published DESC,
+         -- the last added first (the home screen of the app)
+         CASE WHEN sqlc.arg(latest)::boolean THEN t.published_at END DESC NULLS LAST,
          -- a series is heard in the order of its parts
          CASE WHEN sqlc.arg(series_id)::bigint <> 0 THEN t.part_number END ASC NULLS LAST,
          t.year DESC NULLS LAST,

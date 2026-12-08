@@ -192,6 +192,8 @@ type teachingsRequest struct {
 	From string `form:"from"`
 	// "2026-12-31"; messages recorded on or before
 	To string `form:"to"`
+	// "latest": the last added first, whatever the edition (the home screen)
+	Sort string `form:"sort" binding:"omitempty,oneof=latest"`
 }
 
 func parseDayFilter(value string) (sql.NullTime, error) {
@@ -333,6 +335,7 @@ func (s *Server) teachings(c *gin.Context, withDrafts bool) {
 		Speaker:    params.Speaker,
 		SpeakerID:  params.SpeakerID,
 		Search:     params.Search,
+		Latest:     req.Sort == "latest",
 		Lim:        limit,
 		Off:        offset,
 	})
