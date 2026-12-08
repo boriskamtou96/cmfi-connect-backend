@@ -35,6 +35,9 @@ type adminMemberResponse struct {
 	Phones int32 `json:"phones"`
 	// the profile photo, null without one
 	Avatar *mediaResponse `json:"avatar"`
+	// StorePremium: bought in the App Store or Google Play (the member's page
+	// only; null without any)
+	StorePremium *storePremiumResponse `json:"store_premium,omitempty"`
 }
 
 func toAdminMember(row db.ListAdminMembersRow) adminMemberResponse {
@@ -147,5 +150,10 @@ func (s *Server) getAdminMember(c *gin.Context) {
 		internalServerError(c, err)
 		return
 	}
-	apiResponse(c, http.StatusOK, toAdminMember(db.ListAdminMembersRow(row)))
+	member := toAdminMember(db.ListAdminMembersRow(row))
+	if member.StorePremium, err = s.storePremiumOf(c, row.ID); err != nil {
+		internalServerError(c, err)
+		return
+	}
+	apiResponse(c, http.StatusOK, member)
 }

@@ -119,6 +119,7 @@ func New(store *db.SQLStore, cfg *utils.Config) (*Server, error) {
 			slog.Warn("WAJUB_SECRET_KEY is not set: nobody can pay by mobile money")
 		}
 	}
+	logRevenueCatSetup(cfg.RevenueCat)
 	return &Server{
 		money:            money,
 		store:            store,
@@ -362,6 +363,8 @@ func (s *Server) SetupRouter() *gin.Engine {
 		r.POST("/donations", authMiddleware(s.jwtAuthenticator), s.donate)
 		r.POST("/wajub/webhooks", s.wajubWebhook)
 		r.POST("/kpay/webhooks", s.kpayWebhook)
+		// the Premium bought in the App Store and Google Play, from RevenueCat
+		r.POST("/webhooks/revenuecat", s.revenueCatWebhook)
 
 		// Premium sold on the website (the stores forbid it in the apps)
 		r.GET("/premium/plans", s.listPremiumPlans)

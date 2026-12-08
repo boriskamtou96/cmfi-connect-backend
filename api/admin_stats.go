@@ -65,6 +65,23 @@ type adminStatsResponse struct {
 	Weeks []statsWeekResponse `json:"weeks"`
 	// Features: who used what in the last 30 days, the most used first.
 	Features []statsFeatureResponse `json:"features"`
+	// PremiumStore: the members with Premium bought in a store, now.
+	PremiumStore statsStorePremiumResponse `json:"premium_store"`
+}
+
+// statsStorePremiumResponse: the members who have Premium from the App Store
+// or Google Play now (RevenueCat's webhook), each counted once.
+type statsStorePremiumResponse struct {
+	Active   int64 `json:"active"`
+	Lifetime int64 `json:"lifetime"`
+	// in a free trial
+	Trial int64 `json:"trial"`
+	// subscribed, renewed at the end
+	Renewing int64 `json:"renewing"`
+	// in the grace period after a refused payment
+	BillingIssue int64 `json:"billing_issue"`
+	AppStore     int64 `json:"app_store"`
+	PlayStore    int64 `json:"play_store"`
 }
 
 type adminStatsQuery struct {
@@ -204,6 +221,11 @@ func (s *Server) adminStats(c *gin.Context) {
 			weeks[i].NewMembers = row.Members
 		}
 	}
+	storePremium, err := s.store.CountStorePremium(c)
+	if err != nil {
+		internalServerError(c, err)
+		return
+	}
 	used := make([]statsFeatureResponse, 0, len(features))
 	for _, row := range features {
 		used = append(used, statsFeatureResponse{Feature: row.Feature, Members: row.Members})
@@ -218,9 +240,10 @@ func (s *Server) adminStats(c *gin.Context) {
 			ActiveMonth:  activeMonth,
 			Installs:     installs,
 		},
-		Weeks:     weeks,
-		Features:  used,
-		Days:      days,
-		Countries: byCountry,
+		Weeks:        weeks,
+		Features:     used,
+		Days:         days,
+		Countries:    byCountry,
+		PremiumStore: statsStorePremiumResponse(storePremium),
 	})
 }
