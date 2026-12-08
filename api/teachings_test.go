@@ -192,3 +192,33 @@ func TestATeachingIsChecked(t *testing.T) {
 		require.Equal(t, http.StatusBadRequest, response.Code, "%v: %s", body, response.Body.String())
 	}
 }
+
+func TestTheLastAddedTeachingsComeFirst(t *testing.T) {
+	router := newTestRouter(t)
+	admin := staffAdmin(t, router)
+	boris := registerMember(t, router, nil)
+	word := uniqueName()
+	// added in this order: the oldest message first, the one without a day last
+	for i, day := range []string{"2023-06-01", "2020-01-05", ""} {
+		uploaded := uploadAudio(t, router, admin.Token, "message.mp3", mp3Bytes)
+		require.Equal(t, http.StatusCreated, uploaded.Code, uploaded.Body.String())
+		audio := decode[teachingAudioResponse](t, uploaded)
+		createTeachingFor(t, router, admin.Token, map[string]any{
+			"title": fmt.Sprintf("%s message %d", word, i+1), "recorded_on": day, "audio_id": audio.ID, "published": true,
+		})
+	}
+
+	usual := listedTeachings(t, router, boris.Token, "?search="+word)
+	require.Len(t, usual.Content, 3)
+	require.Equal(t, word+" message 1", usual.Content[0].Title)
+
+	latest := listedTeachings(t, router, boris.Token, "?sort=latest&search="+word)
+	require.Equal(t, int64(3), latest.Meta.Total)
+	require.Len(t, latest.Content, 3)
+	require.Equal(t, word+" message 3", latest.Content[0].Title)
+	require.Equal(t, word+" message 2", latest.Content[1].Title)
+	require.Equal(t, word+" message 1", latest.Content[2].Title)
+
+	wrong := send(t, router, http.MethodGet, boris.Token, "/v1/teachings?sort=oldest", nil)
+	require.Equal(t, http.StatusBadRequest, wrong.Code, wrong.Body.String())
+}
