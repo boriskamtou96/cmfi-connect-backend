@@ -18,6 +18,19 @@ type Config struct {
 	Media  MediaConfig
 	Push   PushConfig
 	Pay    PaymentsConfig
+	// the Premium bought in the App Store and Google Play
+	RevenueCat RevenueCatConfig
+	Sync       SyncConfig
+}
+
+// SyncConfig: [EncryptionKey] (SYNC_ENCRYPTION_KEY, 32 bytes in base64:
+// `openssl rand -base64 32`) encrypts the data the apps synchronise on the
+// member's account (Bible, meditations, hymns, fasts…). Kept only in the
+// server's configuration, never in the database: save it apart, losing it
+// loses those data. Without it, /v1/sync answers 503 and the apps keep their
+// data on the phone.
+type SyncConfig struct {
+	EncryptionKey string
 }
 
 type DBConfig struct {
@@ -125,6 +138,25 @@ type PaymentsConfig struct {
 	PremiumPricesUSD map[string]int64
 }
 
+// RevenueCatConfig: RevenueCat's webhook tells the server the Premium bought
+// in the App Store and Google Play. It is believed only with the
+// Authorization header set in RevenueCat ([WebhookAuth],
+// REVENUECAT_WEBHOOK_AUTH; without it the webhook is refused). [Environment]
+// (REVENUECAT_ENVIRONMENT) is the one whose events count here: PRODUCTION
+// (the default, the real purchases) on the production server, SANDBOX on the
+// staging (TestFlight, the Test Store of the dev app, whose customers are
+// "12-dev-<time>"). The events of the other one are answered and set aside.
+type RevenueCatConfig struct {
+	WebhookAuth string
+	Environment string
+}
+
+// The environments of RevenueCat's events.
+const (
+	RevenueCatProduction = "PRODUCTION"
+	RevenueCatSandbox    = "SANDBOX"
+)
+
 // The payment providers PAYMENT_PROVIDER names.
 const (
 	ProviderWajub = "wajub"
@@ -213,6 +245,9 @@ func (c *Config) loadConfig() (*Config, error) {
 			CredentialsFile: getEnv("FIREBASE_CREDENTIALS_FILE", ""),
 			PublicURL:       getEnv("PUBLIC_URL", ""),
 		},
+		Sync: SyncConfig{
+			EncryptionKey: getEnv("SYNC_ENCRYPTION_KEY", ""),
+		},
 	}
 	prices, err := parsePrices("PREMIUM_PRICES", os.Getenv("PREMIUM_PRICES"))
 	if err != nil {
@@ -259,6 +294,14 @@ func (c *Config) loadConfig() (*Config, error) {
 		PremiumCurrency:    getEnv("PREMIUM_CURRENCY", "XAF"),
 		PremiumPricesXOF:   pricesXOF,
 		PremiumPricesUSD:   pricesUSD,
+	}
+	environment := strings.ToUpper(strings.TrimSpace(getEnv("REVENUECAT_ENVIRONMENT", RevenueCatProduction)))
+	if environment != RevenueCatProduction && environment != RevenueCatSandbox {
+		return nil, fmt.Errorf("REVENUECAT_ENVIRONMENT: %q or %q", RevenueCatProduction, RevenueCatSandbox)
+	}
+	config.RevenueCat = RevenueCatConfig{
+		WebhookAuth: getEnv("REVENUECAT_WEBHOOK_AUTH", ""),
+		Environment: environment,
 	}
 	return config, nil
 }

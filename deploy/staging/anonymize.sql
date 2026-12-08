@@ -53,5 +53,7 @@ DELETE FROM premium_renewals;
 DELETE FROM user_identities;
 DELETE FROM member_reports;
 DELETE FROM souls;
+-- encrypted with production's key, which the staging doesn't have
+DELETE FROM sync_items;
 
 COMMIT;

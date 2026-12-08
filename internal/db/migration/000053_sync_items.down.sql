@@ -1,0 +1,2 @@
+DROP TABLE IF EXISTS sync_items;
+DROP SEQUENCE IF EXISTS sync_seq;
