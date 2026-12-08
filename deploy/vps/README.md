@@ -58,6 +58,8 @@ nano .env                     # le reste : les valeurs du service Render (onglet
 
 `TOKEN_SECRET` doit être celui de Render : sinon tous les membres sont déconnectés.
 
+`SYNC_ENCRYPTION_KEY` (`openssl rand -base64 32`) chiffre les données que les apps synchronisent sur le compte des membres (Bible, méditations, cantiques, jeûnes…). Elle n'est ni dans la base ni dans les sauvegardes : en garder une copie à part (gestionnaire de mots de passe). Perdue, ces données sont perdues ; changée, elles deviennent illisibles. Sans elle, `/v1/sync` répond 503 et les apps gardent tout sur le téléphone.
+
 La clé Firebase (le contenu de `FIREBASE_CREDENTIALS_JSON` sur Render) dans un fichier que seul le conteneur lit (utilisateur 10001) :
 
 ```bash

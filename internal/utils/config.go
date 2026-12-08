@@ -18,6 +18,17 @@ type Config struct {
 	Media  MediaConfig
 	Push   PushConfig
 	Pay    PaymentsConfig
+	Sync   SyncConfig
+}
+
+// SyncConfig: [EncryptionKey] (SYNC_ENCRYPTION_KEY, 32 bytes in base64:
+// `openssl rand -base64 32`) encrypts the data the apps synchronise on the
+// member's account (Bible, meditations, hymns, fasts…). Kept only in the
+// server's configuration, never in the database: save it apart, losing it
+// loses those data. Without it, /v1/sync answers 503 and the apps keep their
+// data on the phone.
+type SyncConfig struct {
+	EncryptionKey string
 }
 
 type DBConfig struct {
@@ -212,6 +223,9 @@ func (c *Config) loadConfig() (*Config, error) {
 		Push: PushConfig{
 			CredentialsFile: getEnv("FIREBASE_CREDENTIALS_FILE", ""),
 			PublicURL:       getEnv("PUBLIC_URL", ""),
+		},
+		Sync: SyncConfig{
+			EncryptionKey: getEnv("SYNC_ENCRYPTION_KEY", ""),
 		},
 	}
 	prices, err := parsePrices("PREMIUM_PRICES", os.Getenv("PREMIUM_PRICES"))

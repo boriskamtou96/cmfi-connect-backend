@@ -20,6 +20,7 @@ import (
 	"github.com/boriskamtou96/cmfi-connect-backend/internal/socialauth"
 	"github.com/boriskamtou96/cmfi-connect-backend/internal/token"
 	"github.com/boriskamtou96/cmfi-connect-backend/internal/utils"
+	"github.com/boriskamtou96/cmfi-connect-backend/internal/vault"
 	"github.com/boriskamtou96/cmfi-connect-backend/internal/wajub"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -47,6 +48,9 @@ type Server struct {
 	gifting sync.WaitGroup
 	// the webhooks of Wajub done in the background (waited for by tests)
 	hooking sync.WaitGroup
+	// encrypts the items the app synchronises (nil without
+	// SYNC_ENCRYPTION_KEY: /v1/sync answers 503)
+	vault *vault.Vault
 }
 
 func New(store *db.SQLStore, cfg *utils.Config) (*Server, error) {
@@ -119,7 +123,18 @@ func New(store *db.SQLStore, cfg *utils.Config) (*Server, error) {
 			slog.Warn("WAJUB_SECRET_KEY is not set: nobody can pay by mobile money")
 		}
 	}
+	// the members' synchronised data, encrypted with a key kept out of the
+	// database; a wrong key is a mistake to fix before starting
+	var syncVault *vault.Vault
+	if cfg.Sync.EncryptionKey != "" {
+		if syncVault, err = vault.Parse(cfg.Sync.EncryptionKey); err != nil {
+			return nil, fmt.Errorf("SYNC_ENCRYPTION_KEY: %w", err)
+		}
+	} else {
+		slog.Warn("SYNC_ENCRYPTION_KEY is not set: the apps keep their data on the phone only (/v1/sync answers 503)")
+	}
 	return &Server{
+		vault:            syncVault,
 		money:            money,
 		store:            store,
 		config:           cfg,
@@ -526,6 +541,12 @@ func (s *Server) SetupRouter() *gin.Engine {
 			souls.GET("", s.listSouls)
 			souls.PUT("/:id", s.saveSoul)
 			souls.DELETE("/:id", s.deleteSoul)
+		}
+		// the member's own data synchronised between their phones
+		syncing := r.Group("/sync", authMiddleware(s.jwtAuthenticator))
+		{
+			syncing.GET("", s.listSync)
+			syncing.POST("", s.pushSync)
 		}
 		// Mes finances, each member's own
 		finances := r.Group("/finances", authMiddleware(s.jwtAuthenticator))
