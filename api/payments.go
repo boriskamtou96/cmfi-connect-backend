@@ -748,13 +748,20 @@ func (s *Server) donate(c *gin.Context) {
 // for life, or until when; null until when there is none.
 func (s *Server) getPremiumStatus(c *gin.Context) {
 	authUser := c.MustGet(authorizationPayloadKey).(*token.Payload)
-	lifetime, until, err := s.premiumBought(c, authUser.ID)
+	server, err := s.premiumOnServer(c, authUser.ID)
 	if err != nil {
 		internalServerError(c, err)
 		return
 	}
+	lifetime, until := server.lifetime, server.until
 	if until != nil && until.Before(time.Now()) {
 		until = nil
+	}
+	// bought in the App Store or Google Play (RevenueCat's webhook)
+	store, err := s.storePremiumOf(c, authUser.ID)
+	if err != nil {
+		internalServerError(c, err)
+		return
 	}
 	// the payment requests the server sends before the end, when chosen
 	renewal, err := s.premiumRenewalOf(c, authUser.ID)
@@ -764,7 +771,13 @@ func (s *Server) getPremiumStatus(c *gin.Context) {
 	}
 	country := s.accountCountry(c, authUser.ID)
 	apiResponse(c, http.StatusOK, gin.H{
+		// lifetime, until, renewal: the Premium of the website and offered
+		// only, as the apps read it (they ask the stores themselves)
 		"lifetime": lifetime, "until": until, "renewal": renewal,
+		"store":  store,
+		"active": lifetime || until != nil || (store != nil && store.Active),
+		// where it comes from: website, offered, app_store, play_store…
+		"sources": premiumSources(server, store),
 		// how the website shows the prices: the currency of the member's card,
 		// the way of paying shown first
 		"card_currency": s.cardCurrency(country), "preferred": s.preferredMethod(country),
@@ -772,34 +785,52 @@ func (s *Server) getPremiumStatus(c *gin.Context) {
 }
 
 // premiumBought: the Premium [userID] has from here (bought on the website,
-// offered by the admins), for life or until when.
+// offered by the admins), for life or until when. Not the stores': it is
+// what a payment or a gift adds to.
 func (s *Server) premiumBought(ctx context.Context, userID int64) (bool, *time.Time, error) {
+	premium, err := s.premiumOnServer(ctx, userID)
+	return premium.lifetime, premium.until, err
+}
+
+// serverPremium: the Premium given here, for life or until when, and where
+// it comes from while it lasts.
+type serverPremium struct {
+	lifetime bool
+	until    *time.Time
+	// bought on the website; offered (by the admins, an invitation…)
+	website, offered bool
+}
+
+func (s *Server) premiumOnServer(ctx context.Context, userID int64) (serverPremium, error) {
+	var premium serverPremium
 	payments, err := s.store.ListUserPremiumPayments(ctx, nullID(userID))
 	if err != nil {
-		return false, nil, err
+		return premium, err
 	}
-	var until *time.Time
+	now := time.Now()
 	later := func(end time.Time) {
-		if until == nil || end.After(*until) {
-			until = &end
+		if premium.until == nil || end.After(*premium.until) {
+			premium.until = &end
 		}
 	}
 	for _, payment := range payments {
 		if !payment.PremiumUntil.Valid {
-			return true, nil, nil
+			return serverPremium{lifetime: true, website: true}, nil
 		}
 		later(payment.PremiumUntil.Time)
+		premium.website = premium.website || payment.PremiumUntil.Time.After(now)
 	}
 	gifts, err := s.store.ListUserGivenGifts(ctx, userID)
 	if err != nil {
-		return false, nil, err
+		return premium, err
 	}
 	for _, gift := range gifts {
 		if gift.Until.Valid {
 			later(gift.Until.Time)
+			premium.offered = premium.offered || gift.Until.Time.After(now)
 		}
 	}
-	return false, until, nil
+	return premium, nil
 }
 
 // ----- following a payment -----

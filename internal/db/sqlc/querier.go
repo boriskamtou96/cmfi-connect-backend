@@ -13,6 +13,7 @@ import (
 )
 
 type Querier interface {
+	AccountExists(ctx context.Context, id int64) (bool, error)
 	AddAnnouncementRecipients(ctx context.Context, arg AddAnnouncementRecipientsParams) error
 	// A repayment, only when it doesn't exceed what is left (no row otherwise).
 	// Run it after LockDebt, in the same transaction (AddDebtPaymentTx): alone,
@@ -118,6 +119,8 @@ type Querier interface {
 	CountReportedDays(ctx context.Context, arg CountReportedDaysParams) (int64, error)
 	CountReports(ctx context.Context, status string) (int64, error)
 	CountSentReportSendings(ctx context.Context, discipleID int64) (int64, error)
+	// The members who have Premium from a store now, for the admin stats.
+	CountStorePremium(ctx context.Context) (CountStorePremiumRow, error)
 	CountSuperadmins(ctx context.Context) (int64, error)
 	CountSyncItems(ctx context.Context, userID int64) (int64, error)
 	// The sub-categories of a category: one that has some can't go under another.
@@ -174,6 +177,8 @@ type Querier interface {
 	// ----- reports, handled in the back office -----
 	CreateReport(ctx context.Context, arg CreateReportParams) (int64, error)
 	CreateReportEntry(ctx context.Context, arg CreateReportEntryParams) error
+	// 0 when the event was already received.
+	CreateRevenueCatEvent(ctx context.Context, arg CreateRevenueCatEventParams) (int64, error)
 	// After the other standard items (positions under 100: the personal items
 	// come from 101).
 	CreateStandardActivityType(ctx context.Context, arg CreateStandardActivityTypeParams) (ActivityType, error)
@@ -232,6 +237,7 @@ type Querier interface {
 	DeleteRegistrationOfPayment(ctx context.Context, paymentID uuid.NullUUID) (int64, error)
 	DeleteReportEntries(ctx context.Context, reportID int64) error
 	DeleteSoul(ctx context.Context, arg DeleteSoulParams) error
+	DeleteStorePremium(ctx context.Context, appUserID string) error
 	DeleteTeaching(ctx context.Context, id int64) (DeleteTeachingRow, error)
 	DeleteTeachingEdition(ctx context.Context, id int64) (int64, error)
 	DeleteTeachingSeries(ctx context.Context, id int64) (int64, error)
@@ -325,6 +331,7 @@ type Querier interface {
 	// Totals per available item. The CTE keeps only this user's entries before the LEFT JOIN:
 	// standard items are shared, joining report_entries directly would mix users.
 	GetReportSummary(ctx context.Context, arg GetReportSummaryParams) ([]GetReportSummaryRow, error)
+	GetStorePremium(ctx context.Context, appUserID string) (StorePremium, error)
 	GetTeaching(ctx context.Context, id int64) (TeachingDetail, error)
 	GetTeachingCategory(ctx context.Context, id int64) (TeachingCategory, error)
 	GetTeachingCategoryByName(ctx context.Context, name string) (TeachingCategory, error)
@@ -568,6 +575,8 @@ type Querier interface {
 	// The Premium a member bought here, latest end first.
 	ListUserPremiumPayments(ctx context.Context, userID sql.NullInt64) ([]Payment, error)
 	ListUserRegistrations(ctx context.Context, arg ListUserRegistrationsParams) ([]EventRegistration, error)
+	// What a member bought in the stores, for life first, then the latest end.
+	ListUserStorePremium(ctx context.Context, userID sql.NullInt64) ([]StorePremium, error)
 	ListUsers(ctx context.Context, arg ListUsersParams) ([]User, error)
 	ListUsersByRoles(ctx context.Context, roles []string) ([]User, error)
 	// The debt held until the transaction ends (AddDebtPaymentTx).
@@ -580,6 +589,8 @@ type Querier interface {
 	// Inside the transaction of a play: two plays of one member wait in line.
 	LockGamePlayer(ctx context.Context, userID int64) (GamePlayer, error)
 	LockImportunity(ctx context.Context, id int64) (Importunity, error)
+	// One event at a time per RevenueCat customer, until the transaction ends.
+	LockStoreCustomer(ctx context.Context, appUserID string) error
 	// Run first in the transaction of a push: one push at a time for a member,
 	// so their seq grow in the order the changes are committed (a phone reading
 	// on from a seq never misses one committed later with a smaller seq).
@@ -634,6 +645,7 @@ type Querier interface {
 	SaveGamePlayerSettings(ctx context.Context, arg SaveGamePlayerSettingsParams) error
 	// Asked with a paid plan: the requests start again for its new end.
 	SavePremiumRenewal(ctx context.Context, arg SavePremiumRenewalParams) (PremiumRenewal, error)
+	SaveStorePremium(ctx context.Context, arg SaveStorePremiumParams) error
 	SetActivityGoal(ctx context.Context, arg SetActivityGoalParams) (ActivityGoal, error)
 	SetAnnouncementPushed(ctx context.Context, arg SetAnnouncementPushedParams) error
 	SetAsideGameLessonPositions(ctx context.Context, levelID int64) error

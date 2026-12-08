@@ -680,6 +680,19 @@ type ReportSending struct {
 	RepliedAt   sql.NullTime `json:"replied_at"`
 }
 
+type RevenuecatEvent struct {
+	ID          string        `json:"id"`
+	Type        string        `json:"type"`
+	AppUserID   string        `json:"app_user_id"`
+	UserID      sql.NullInt64 `json:"user_id"`
+	Environment string        `json:"environment"`
+	Store       string        `json:"store"`
+	ProductID   string        `json:"product_id"`
+	EventAt     time.Time     `json:"event_at"`
+	Outcome     string        `json:"outcome"`
+	ReceivedAt  time.Time     `json:"received_at"`
+}
+
 type Soul struct {
 	UserID      int64           `json:"user_id"`
 	ID          string          `json:"id"`
@@ -692,6 +705,22 @@ type Soul struct {
 	Notes       json.RawMessage `json:"notes"`
 	CreatedAt   time.Time       `json:"created_at"`
 	UpdatedAt   time.Time       `json:"updated_at"`
+}
+
+type StorePremium struct {
+	AppUserID         string         `json:"app_user_id"`
+	UserID            sql.NullInt64  `json:"user_id"`
+	Store             string         `json:"store"`
+	Environment       string         `json:"environment"`
+	ProductID         sql.NullString `json:"product_id"`
+	PeriodType        string         `json:"period_type"`
+	ExpiresAt         sql.NullTime   `json:"expires_at"`
+	LifetimeProductID sql.NullString `json:"lifetime_product_id"`
+	WillRenew         bool           `json:"will_renew"`
+	BillingIssueAt    sql.NullTime   `json:"billing_issue_at"`
+	LastEventAt       time.Time      `json:"last_event_at"`
+	CreatedAt         time.Time      `json:"created_at"`
+	UpdatedAt         time.Time      `json:"updated_at"`
 }
 
 type SyncItem struct {
