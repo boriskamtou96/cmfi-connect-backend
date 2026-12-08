@@ -122,6 +122,7 @@ type Querier interface {
 	// The members who have Premium from a store now, for the admin stats.
 	CountStorePremium(ctx context.Context) (CountStorePremiumRow, error)
 	CountSuperadmins(ctx context.Context) (int64, error)
+	CountSyncItems(ctx context.Context, userID int64) (int64, error)
 	// The sub-categories of a category: one that has some can't go under another.
 	CountTeachingCategoryChildren(ctx context.Context, parentID sql.NullInt64) (int64, error)
 	CountTeachingsFiltered(ctx context.Context, arg CountTeachingsFilteredParams) (int64, error)
@@ -544,6 +545,8 @@ type Querier interface {
 	// ----- the standard items, kept by the admins -----
 	// Every standard item, the archived ones last.
 	ListStandardActivityTypes(ctx context.Context) ([]ActivityType, error)
+	// The member's items changed after [seq], deletions included, in order.
+	ListSyncItemsAfter(ctx context.Context, arg ListSyncItemsAfterParams) ([]SyncItem, error)
 	// Among the candidates, the pseudos already used.
 	ListTakenUsernames(ctx context.Context, candidates []string) ([]string, error)
 	ListTeachingCategories(ctx context.Context, arg ListTeachingCategoriesParams) ([]ListTeachingCategoriesRow, error)
@@ -588,6 +591,11 @@ type Querier interface {
 	LockImportunity(ctx context.Context, id int64) (Importunity, error)
 	// One event at a time per RevenueCat customer, until the transaction ends.
 	LockStoreCustomer(ctx context.Context, appUserID string) error
+	// Run first in the transaction of a push: one push at a time for a member,
+	// so their seq grow in the order the changes are committed (a phone reading
+	// on from a seq never misses one committed later with a smaller seq).
+	// (Two members sharing a lock only wait for each other.)
+	LockSyncItems(ctx context.Context, userID int64) error
 	// One of [user_id]'s authorities (not declined) becomes their disciple maker.
 	MakeDiscipleMaker(ctx context.Context, arg MakeDiscipleMakerParams) (Authority, error)
 	MarkAnnouncementRead(ctx context.Context, arg MarkAnnouncementReadParams) error
@@ -613,6 +621,9 @@ type Querier interface {
 	// authority, the admins): a month with no budget by hand yet reads the one
 	// it would copy (CopyFinanceBudgets), and nothing is written.
 	MonthEnvelopesAsIs(ctx context.Context, arg MonthEnvelopesAsIsParams) ([]MonthEnvelopesAsIsRow, error)
+	// Keeps the item when it is new or newer than the one kept: the latest change
+	// wins, the server's at the same time (0 rows: the server's was kept).
+	PushSyncItem(ctx context.Context, arg PushSyncItemParams) (int64, error)
 	RecordPremiumRenewalAttempt(ctx context.Context, arg RecordPremiumRenewalAttemptParams) error
 	// An account made with Google or Apple: its password is a random one nobody
 	// knows (has_password false) until the member chooses one.

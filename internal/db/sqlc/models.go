@@ -723,6 +723,15 @@ type StorePremium struct {
 	UpdatedAt         time.Time      `json:"updated_at"`
 }
 
+type SyncItem struct {
+	UserID     int64     `json:"user_id"`
+	Collection string    `json:"collection"`
+	Key        string    `json:"key"`
+	Data       []byte    `json:"data"`
+	UpdatedAt  time.Time `json:"updated_at"`
+	Seq        int64     `json:"seq"`
+}
+
 type Teaching struct {
 	ID              int64         `json:"id"`
 	Title           string        `json:"title"`

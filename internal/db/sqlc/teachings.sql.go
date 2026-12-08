@@ -1221,6 +1221,8 @@ WHERE ($1::boolean OR t.published)
       WHERE word <> '' AND t.search_text NOT LIKE '%' || word || '%'
   ))
 ORDER BY t.published DESC,
+         -- the last added first (the home screen of the app)
+         CASE WHEN $12::boolean THEN t.published_at END DESC NULLS LAST,
          -- a series is heard in the order of its parts
          CASE WHEN $4::bigint <> 0 THEN t.part_number END ASC NULLS LAST,
          t.year DESC NULLS LAST,
@@ -1230,7 +1232,7 @@ ORDER BY t.published DESC,
          t.published_at DESC NULLS LAST,
          t.updated_at DESC,
          t.id DESC
-LIMIT $13 OFFSET $12
+LIMIT $14 OFFSET $13
 `
 
 type ListTeachingsFilteredParams struct {
@@ -1245,6 +1247,7 @@ type ListTeachingsFilteredParams struct {
 	Speaker    string       `json:"speaker"`
 	SpeakerID  int64        `json:"speaker_id"`
 	Search     string       `json:"search"`
+	Latest     bool         `json:"latest"`
 	Off        int32        `json:"off"`
 	Lim        int32        `json:"lim"`
 }
@@ -1266,6 +1269,7 @@ func (q *Queries) ListTeachingsFiltered(ctx context.Context, arg ListTeachingsFi
 		arg.Speaker,
 		arg.SpeakerID,
 		arg.Search,
+		arg.Latest,
 		arg.Off,
 		arg.Lim,
 	)
