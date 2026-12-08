@@ -201,6 +201,8 @@ func (s *Server) SetupRouter() *gin.Engine {
 		{
 			admin.GET("/staff", s.listStaff)
 			admin.GET("/members", s.listAdminMembers)
+			// Mes finances: counts by country, small groups hidden
+			admin.GET("/finances/stats", s.adminFinanceStats)
 			admin.GET("/reports", s.adminListReports)
 			admin.PUT("/reports/:id/resolve", s.resolveReport)
 			admin.GET("/members/:id", s.getAdminMember)
@@ -387,6 +389,7 @@ func (s *Server) SetupRouter() *gin.Engine {
 			authorities.GET("/:id", s.getAuthorityById)
 			authorities.DELETE("/:id", s.deleteAuthority)
 			authorities.PUT("/:id/sharing", s.setAuthoritySharing)
+			authorities.PUT("/:id/finance-sharing", s.setAuthorityFinanceSharing)
 			authorities.PUT("/:id/disciple-maker", s.chooseDiscipleMaker)
 		}
 		// the members who chose the signed-in member as one of their authorities,
@@ -395,6 +398,8 @@ func (s *Server) SetupRouter() *gin.Engine {
 		r.GET("/disciples/overdue", authMiddleware(s.jwtAuthenticator), s.listOverdueDisciples)
 		r.POST("/disciples/nudge", authMiddleware(s.jwtAuthenticator), s.nudgeDisciples)
 		r.GET("/disciples/:id/reports", authMiddleware(s.jwtAuthenticator), s.listDiscipleReports)
+		// their month of Mes finances, in percents and yes/no, when they share it
+		r.GET("/disciples/:id/finances", authMiddleware(s.jwtAuthenticator), s.getDiscipleFinances)
 
 		// a period of reports sent in the app to the member authorities, and
 		// their answers
@@ -521,6 +526,27 @@ func (s *Server) SetupRouter() *gin.Engine {
 			souls.GET("", s.listSouls)
 			souls.PUT("/:id", s.saveSoul)
 			souls.DELETE("/:id", s.deleteSoul)
+		}
+		// Mes finances, each member's own
+		finances := r.Group("/finances", authMiddleware(s.jwtAuthenticator))
+		{
+			finances.GET("/profile", s.getFinanceProfile)
+			finances.PUT("/profile", s.saveFinanceProfile)
+			finances.GET("/months/:month", s.getFinanceMonth)
+			finances.PUT("/months/:month/envelopes/:id", s.setFinanceBudget)
+			finances.POST("/entries", s.createFinanceEntry)
+			finances.PUT("/entries/:id", s.updateFinanceEntry)
+			finances.DELETE("/entries/:id", s.deleteFinanceEntry)
+			finances.GET("/envelopes", s.listFinanceEnvelopes)
+			finances.POST("/envelopes", s.createFinanceEnvelope)
+			finances.PUT("/envelopes/:id", s.updateFinanceEnvelope)
+			finances.DELETE("/envelopes/:id", s.deleteFinanceEnvelope)
+			finances.GET("/debts", s.listDebts)
+			finances.POST("/debts", s.createDebt)
+			finances.PUT("/debts/:id", s.updateDebt)
+			finances.DELETE("/debts/:id", s.deleteDebt)
+			finances.POST("/debts/:id/payments", s.addDebtPayment)
+			finances.DELETE("/debts/:id/payments/:paymentId", s.deleteDebtPayment)
 		}
 		notifications := r.Group("/notifications", authMiddleware(s.jwtAuthenticator))
 		{

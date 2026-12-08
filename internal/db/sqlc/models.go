@@ -69,6 +69,7 @@ type Authority struct {
 	LinkedUserID     sql.NullInt64  `json:"linked_user_id"`
 	Status           string         `json:"status"`
 	SharesRegularity bool           `json:"shares_regularity"`
+	SharesFinances   bool           `json:"shares_finances"`
 }
 
 type DailyReport struct {
@@ -79,6 +80,25 @@ type DailyReport struct {
 	CreatedAt   time.Time      `json:"created_at"`
 	UpdatedAt   time.Time      `json:"updated_at"`
 	GoalPercent sql.NullInt16  `json:"goal_percent"`
+}
+
+type Debt struct {
+	ID        int64        `json:"id"`
+	UserID    int64        `json:"user_id"`
+	Creditor  string       `json:"creditor"`
+	Amount    int64        `json:"amount"`
+	StartedOn time.Time    `json:"started_on"`
+	DueOn     sql.NullTime `json:"due_on"`
+	Note      string       `json:"note"`
+	CreatedAt time.Time    `json:"created_at"`
+}
+
+type DebtPayment struct {
+	ID        int64     `json:"id"`
+	DebtID    int64     `json:"debt_id"`
+	Amount    int64     `json:"amount"`
+	PaidOn    time.Time `json:"paid_on"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type Device struct {
@@ -233,6 +253,51 @@ type EventSession struct {
 	Place       string          `json:"place"`
 	Description string          `json:"description"`
 	Hymns       json.RawMessage `json:"hymns"`
+}
+
+type FinanceBudget struct {
+	EnvelopeID int64     `json:"envelope_id"`
+	Month      time.Time `json:"month"`
+	Planned    int64     `json:"planned"`
+}
+
+type FinanceEntry struct {
+	ID         int64         `json:"id"`
+	UserID     int64         `json:"user_id"`
+	Kind       string        `json:"kind"`
+	Amount     int64         `json:"amount"`
+	Day        time.Time     `json:"day"`
+	EnvelopeID sql.NullInt64 `json:"envelope_id"`
+	Note       string        `json:"note"`
+	CreatedAt  time.Time     `json:"created_at"`
+}
+
+type FinanceEnvelope struct {
+	ID           int64          `json:"id"`
+	UserID       int64          `json:"user_id"`
+	Name         string         `json:"name"`
+	Position     int32          `json:"position"`
+	ArchivedAt   sql.NullTime   `json:"archived_at"`
+	CreatedAt    time.Time      `json:"created_at"`
+	Category     sql.NullString `json:"category"`
+	SharePercent sql.NullInt16  `json:"share_percent"`
+	ShareAmount  sql.NullInt64  `json:"share_amount"`
+}
+
+type FinanceProfile struct {
+	UserID             int64         `json:"user_id"`
+	Currency           string        `json:"currency"`
+	BudgetCommitment   bool          `json:"budget_commitment"`
+	TitheCommitment    bool          `json:"tithe_commitment"`
+	OfferingCommitment bool          `json:"offering_commitment"`
+	SavingsPercent     sql.NullInt16 `json:"savings_percent"`
+	HasSavings         bool          `json:"has_savings"`
+	SavingsStart       int64         `json:"savings_start"`
+	InDebt             bool          `json:"in_debt"`
+	DebtSteps          []bool        `json:"debt_steps"`
+	CommittedAt        time.Time     `json:"committed_at"`
+	UpdatedAt          time.Time     `json:"updated_at"`
+	OfferingPercent    sql.NullInt16 `json:"offering_percent"`
 }
 
 type GameCourse struct {
