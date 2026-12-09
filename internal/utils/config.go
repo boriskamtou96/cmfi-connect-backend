@@ -5,6 +5,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/boriskamtou96/cmfi-connect-backend/internal/media"
 	"github.com/boriskamtou96/cmfi-connect-backend/internal/money"
@@ -29,8 +30,14 @@ type Config struct {
 // server's configuration, never in the database: save it apart, losing it
 // loses those data. Without it, /v1/sync answers 503 and the apps keep their
 // data on the phone.
+//
+// [PreviousKeys] (SYNC_PREVIOUS_ENCRYPTION_KEYS, comma-separated, same form)
+// still open what was sealed before a change of key; what is written again
+// is sealed with [EncryptionKey]. Keep an old key there until every member
+// has synchronised again.
 type SyncConfig struct {
 	EncryptionKey string
+	PreviousKeys  []string
 }
 
 type DBConfig struct {
@@ -43,6 +50,13 @@ type DBConfig struct {
 	User     string
 	SSLMode  string
 	Dsn      string
+	// the pool of connections (DB_MAX_OPEN_CONNS, DB_MAX_IDLE_CONNS,
+	// DB_CONN_MAX_LIFETIME, DB_CONN_MAX_IDLE_TIME): Postgres takes 100 on
+	// the VPS, shared with the staging and the backups
+	MaxOpenConns    int
+	MaxIdleConns    int
+	ConnMaxLifetime time.Duration
+	ConnMaxIdleTime time.Duration
 }
 
 // ServerConfig: [CORSOrigins] (CORS_ORIGINS, comma-separated:
@@ -51,11 +65,19 @@ type DBConfig struct {
 // Without them, outside release mode, http://localhost and http://127.0.0.1
 // on any port; in release, none (the apps don't need it).
 // [LogLevel] (LOG_LEVEL): debug, info (by default), warn or error.
+// [TrustedProxies] (TRUSTED_PROXIES, comma-separated addresses or CIDR) are
+// the proxies whose X-Forwarded-For is believed: by default loopback and the
+// private networks, where Caddy reaches the API on the VPS. "none" believes
+// no header (the API faces the Internet directly).
+// [RateLimit] (RATE_LIMIT=off to stop it) slows down the routes without an
+// account (sign-in, sign-up, forgotten password) per address and per number.
 type ServerConfig struct {
-	Port        string
-	GinMode     string
-	CORSOrigins []string
-	LogLevel    string
+	Port           string
+	GinMode        string
+	CORSOrigins    []string
+	LogLevel       string
+	TrustedProxies []string
+	RateLimit      bool
 }
 
 type TokenConfig struct {
@@ -220,12 +242,20 @@ func (c *Config) loadConfig() (*Config, error) {
 			Password: getEnv("DB_PASSWORD", "postgres"),
 			SSLMode:  getEnv("DB_SSLMODE", "disable"),
 			Dsn:      getEnv("DB_DSN", "postgresql://postgres:postgres@localhost:5432/cmfi_connect?sslmode=disable"),
+
+			MaxOpenConns:    getEnvInt("DB_MAX_OPEN_CONNS", 25),
+			MaxIdleConns:    getEnvInt("DB_MAX_IDLE_CONNS", 10),
+			ConnMaxLifetime: getEnvDuration("DB_CONN_MAX_LIFETIME", 30*time.Minute),
+			ConnMaxIdleTime: getEnvDuration("DB_CONN_MAX_IDLE_TIME", 5*time.Minute),
 		},
 		Server: ServerConfig{
 			Port:        getEnv("PORT", "8080"),
 			GinMode:     getEnv("GIN_MODE", "debug"),
 			CORSOrigins: getEnvList("CORS_ORIGINS"),
 			LogLevel:    getEnv("LOG_LEVEL", "info"),
+
+			TrustedProxies: trustedProxies(),
+			RateLimit:      getEnv("RATE_LIMIT", "on") != "off",
 		},
 		Token: TokenConfig{
 			SecretKey: getEnv("TOKEN_SECRET", ""),
@@ -247,6 +277,7 @@ func (c *Config) loadConfig() (*Config, error) {
 		},
 		Sync: SyncConfig{
 			EncryptionKey: getEnv("SYNC_ENCRYPTION_KEY", ""),
+			PreviousKeys:  getEnvList("SYNC_PREVIOUS_ENCRYPTION_KEYS"),
 		},
 	}
 	prices, err := parsePrices("PREMIUM_PRICES", os.Getenv("PREMIUM_PRICES"))
@@ -329,6 +360,38 @@ func getEnv(key string, defaultValue string) string {
 		return value
 	}
 	return defaultValue
+}
+
+// getEnvInt reads a whole number, [defaultValue] when unset or unreadable.
+func getEnvInt(key string, defaultValue int) int {
+	value, err := strconv.Atoi(strings.TrimSpace(os.Getenv(key)))
+	if err != nil {
+		return defaultValue
+	}
+	return value
+}
+
+// getEnvDuration reads a duration ("30m", "1h"), [defaultValue] when unset
+// or unreadable.
+func getEnvDuration(key string, defaultValue time.Duration) time.Duration {
+	value, err := time.ParseDuration(strings.TrimSpace(os.Getenv(key)))
+	if err != nil {
+		return defaultValue
+	}
+	return value
+}
+
+// trustedProxies: TRUSTED_PROXIES, loopback and the private networks when
+// unset, nothing for "none".
+func trustedProxies() []string {
+	proxies := getEnvList("TRUSTED_PROXIES")
+	switch {
+	case len(proxies) == 0:
+		return []string{"127.0.0.1/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"}
+	case len(proxies) == 1 && strings.EqualFold(proxies[0], "none"):
+		return nil
+	}
+	return proxies
 }
 
 // getEnvList reads a comma-separated variable, each value trimmed, the empty

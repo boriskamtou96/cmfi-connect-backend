@@ -93,25 +93,8 @@ func (s *Server) registerUser(c *gin.Context) {
 		HashPassword: hashPassword,
 	}
 
-	user, err := s.store.RegisterUser(c, arg)
-	if err != nil {
-		if isUniqueViolation(err, "users_username_key") {
-			usernameError(c, usernames.Taken)
-			return
-		}
-		if pgErr, ok := errors.AsType[*pq.Error](err); ok {
-			switch pgErr.Code.Name() {
-			case "unique_violation":
-				forbiddenError(c)
-				return
-			}
-		}
-		internalServerError(c, err)
-		return
-	}
-
-	_, err = s.store.CreateProfile(c, db.CreateProfileParams{
-		UserID:    user.ID,
+	// the account and its profile together, or neither
+	user, err := s.store.RegisterUserTx(c, arg, db.CreateProfileParams{
 		FirstName: payload.FirstName,
 		LastName: sql.NullString{
 			String: payload.LastName,
@@ -124,6 +107,10 @@ func (s *Server) registerUser(c *gin.Context) {
 		PhoneNumber: payload.PhoneNumber,
 	})
 	if err != nil {
+		if isUniqueViolation(err, "users_username_key") {
+			usernameError(c, usernames.Taken)
+			return
+		}
 		if pgErr, ok := errors.AsType[*pq.Error](err); ok {
 			switch pgErr.Code.Name() {
 			case "unique_violation":
@@ -149,6 +136,14 @@ func (s *Server) login(c *gin.Context) {
 	if err := c.ShouldBindJSON(&req); err != nil {
 		badRequestError(c, err)
 		return
+	}
+
+	// the passwords tried on one number, wherever they come from
+	if s.limits.login != nil && req.Phone != "" {
+		if ok, wait := s.limits.login.allow(req.Phone); !ok {
+			tooManyRequests(c, wait)
+			return
+		}
 	}
 
 	user, err := s.store.GetByPhoneNumber(c, phoneOrNull(req.Phone))
@@ -389,7 +384,8 @@ func (s *Server) updateUser(c *gin.Context) {
 	apiResponse(c, http.StatusOK, convertToUserResponse(updatedUser))
 }
 
-// DELETE /v1/users/:id: one's own account, or any for a superadmin.
+// DELETE /v1/users/:id: one's own account, or any for a superadmin. 409
+// LAST_SUPERADMIN for the only superadmin.
 func (s *Server) deleteUser(c *gin.Context) {
 	var req getUserRequest
 	if err := c.ShouldBindUri(&req); err != nil {
@@ -416,7 +412,14 @@ func (s *Server) deleteUser(c *gin.Context) {
 		return
 	}
 
-	if err := s.store.DeleteUser(c, id); err != nil {
+	// as DELETE /v1/users/me: their reports and the authorities that point
+	// to them go too, and the last superadmin stays
+	err = s.store.DeleteAccountTx(c, id)
+	switch {
+	case errors.Is(err, db.ErrLastSuperadmin):
+		c.JSON(http.StatusConflict, NewErrorResponse(http.StatusConflict, "LAST_SUPERADMIN", err))
+		return
+	case err != nil:
 		internalServerError(c, err)
 		return
 	}

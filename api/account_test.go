@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -103,4 +104,26 @@ func TestTheLastSuperadminKeepsTheirAccount(t *testing.T) {
 	marie := registerMember(t, router, nil)
 	setRole(t, marie.ID, "superadmin")
 	require.Equal(t, http.StatusNoContent, deleteAccount(t, router, boris.Token, "Secret123").Code)
+}
+
+func TestASuperadminDeletesAMemberWithTheirReports(t *testing.T) {
+	router := newTestRouter(t)
+	ctx := context.Background()
+	admin := registerMember(t, router, nil)
+	setRole(t, admin.ID, "superadmin")
+	boris := registerMember(t, router, nil)
+
+	// a personal item and a day that uses it: they go with him
+	created := send(t, router, http.MethodPost, boris.Token, "/v1/activities/",
+		map[string]any{"code": "JEUNE", "label": "Jeûne", "tracks_duration": true})
+	require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+	item := decode[activityTypeResponse](t, created)
+	day := send(t, router, http.MethodPut, boris.Token, "/v1/reports/"+time.Now().Format("2006-01-02"),
+		map[string]any{"entries": []map[string]any{{"activity_type_id": item.ID, "duration_minutes": 60}}})
+	require.Equal(t, http.StatusOK, day.Code, day.Body.String())
+
+	response := send(t, router, http.MethodDelete, admin.Token, fmt.Sprintf("/v1/users/%d/", boris.ID), nil)
+	require.Equal(t, http.StatusNoContent, response.Code, response.Body.String())
+	_, err := testStore.GetUserById(ctx, boris.ID)
+	require.ErrorIs(t, err, sql.ErrNoRows)
 }

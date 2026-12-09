@@ -40,3 +40,20 @@ func (s *SQLStore) DeleteAccountTx(ctx context.Context, userID int64) error {
 		return q.DeleteUser(ctx, userID)
 	})
 }
+
+// RegisterUserTx creates the account and its profile in one transaction: a
+// profile refused (a number already taken) leaves no account without one.
+func (s *SQLStore) RegisterUserTx(ctx context.Context, user RegisterUserParams, profile CreateProfileParams) (User, error) {
+	var created User
+	err := s.execTx(ctx, func(q *Queries) error {
+		var err error
+		created, err = q.RegisterUser(ctx, user)
+		if err != nil {
+			return err
+		}
+		profile.UserID = created.ID
+		_, err = q.CreateProfile(ctx, profile)
+		return err
+	})
+	return created, err
+}

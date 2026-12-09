@@ -51,6 +51,8 @@ type Server struct {
 	// encrypts the items the app synchronises (nil without
 	// SYNC_ENCRYPTION_KEY: /v1/sync answers 503)
 	vault *vault.Vault
+	// the routes without an account, slowed down (RATE_LIMIT)
+	limits rateLimits
 }
 
 func New(store *db.SQLStore, cfg *utils.Config) (*Server, error) {
@@ -131,6 +133,9 @@ func New(store *db.SQLStore, cfg *utils.Config) (*Server, error) {
 		if syncVault, err = vault.Parse(cfg.Sync.EncryptionKey); err != nil {
 			return nil, fmt.Errorf("SYNC_ENCRYPTION_KEY: %w", err)
 		}
+		if syncVault, err = syncVault.WithPrevious(cfg.Sync.PreviousKeys...); err != nil {
+			return nil, fmt.Errorf("SYNC_PREVIOUS_ENCRYPTION_KEYS: %w", err)
+		}
 	} else {
 		slog.Warn("SYNC_ENCRYPTION_KEY is not set: the apps keep their data on the phone only (/v1/sync answers 503)")
 	}
@@ -146,12 +151,19 @@ func New(store *db.SQLStore, cfg *utils.Config) (*Server, error) {
 		identities:       identities,
 		audio:            audio,
 		compressSlot:     make(chan struct{}, 1),
+		limits:           newRateLimits(cfg.Server.RateLimit),
 	}, nil
 }
 
 func (s *Server) SetupRouter() *gin.Engine {
 	// the request id first: every line of a request carries it
 	router := gin.New()
+	// c.ClientIP() believes X-Forwarded-For only from these (Caddy); from
+	// anyone else it is the address of the connection
+	if err := router.SetTrustedProxies(s.config.Server.TrustedProxies); err != nil {
+		slog.Error("TRUSTED_PROXIES: no proxy believed", "error", err)
+		_ = router.SetTrustedProxies(nil)
+	}
 	router.Use(requestID(), logRequests(), recoverPanics())
 	router.Use(cors.New(corsConfig(s.config.Server)))
 
@@ -168,7 +180,7 @@ func (s *Server) SetupRouter() *gin.Engine {
 		// Ops
 		r.GET("/health", s.health)
 
-		users := r.Group("users")
+		users := r.Group("users", limitByIP(s.limits.auth))
 		{
 			users.POST("/register", s.registerUser)
 			users.POST("/login", s.login)
@@ -200,8 +212,8 @@ func (s *Server) SetupRouter() *gin.Engine {
 		}
 
 		// for the sign-up form: no account yet
-		r.GET("/usernames/availability", s.usernameAvailability)
-		r.GET("/invitations/:username", s.getInvitation)
+		r.GET("/usernames/availability", limitByIP(s.limits.lookup), s.usernameAvailability)
+		r.GET("/invitations/:username", limitByIP(s.limits.lookup), s.getInvitation)
 		r.GET("/referrals/me", authMiddleware(s.jwtAuthenticator), s.getMyReferrals)
 
 		// a member blocks or reports another one (invitations to pray)
