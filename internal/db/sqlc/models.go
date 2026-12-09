@@ -383,14 +383,16 @@ type GameQuestionStat struct {
 }
 
 type Hymn struct {
-	ID        int64           `json:"id"`
-	BookID    int64           `json:"book_id"`
-	Number    int32           `json:"number"`
-	Title     string          `json:"title"`
-	Author    string          `json:"author"`
-	Parts     json.RawMessage `json:"parts"`
-	CreatedAt time.Time       `json:"created_at"`
-	UpdatedAt time.Time       `json:"updated_at"`
+	ID           int64           `json:"id"`
+	BookID       int64           `json:"book_id"`
+	Number       int32           `json:"number"`
+	Title        string          `json:"title"`
+	Author       string          `json:"author"`
+	Parts        json.RawMessage `json:"parts"`
+	CreatedAt    time.Time       `json:"created_at"`
+	UpdatedAt    time.Time       `json:"updated_at"`
+	AudioID      sql.NullInt64   `json:"audio_id"`
+	AudioSeconds int32           `json:"audio_seconds"`
 }
 
 type HymnBook struct {

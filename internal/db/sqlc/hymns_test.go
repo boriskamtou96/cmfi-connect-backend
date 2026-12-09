@@ -173,3 +173,93 @@ func TestListHymnBooksCountsTheHymns(t *testing.T) {
 	}
 	t.Fatalf("book %s not listed", file.Book.Code)
 }
+
+// testAudio is a recording in the media table, deleted at the end of the test.
+func testAudio(t *testing.T) Medium {
+	audio, err := testQueries.CreateMedia(context.Background(), CreateMediaParams{
+		Key:         "test-" + strings.ToLower(faker.Username()) + ".m4a",
+		ContentType: "audio/mp4",
+		SizeBytes:   4_000_000,
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { _, _ = testQueries.DeleteMedia(context.Background(), audio.ID) })
+	return audio
+}
+
+func TestSetHymnAudio(t *testing.T) {
+	file := testHymnBook(t)
+	store := testStore()
+	ctx := context.Background()
+
+	imported, err := store.ImportHymnBookTx(ctx, file, false)
+	require.NoError(t, err)
+	book := imported.Book
+	audio := testAudio(t)
+
+	// a hymn without a recording
+	row, err := testQueries.GetHymn(ctx, GetHymnParams{BookID: book.ID, Number: 1})
+	require.NoError(t, err)
+	require.Empty(t, row.AudioKey)
+
+	// given one
+	set := SetHymnAudioParams{AudioID: sql.NullInt64{Int64: audio.ID, Valid: true}, AudioSeconds: 319, BookID: book.ID, Number: 1}
+	changed, err := testQueries.SetHymnAudio(ctx, set)
+	require.NoError(t, err)
+	require.EqualValues(t, 1, changed)
+
+	rows, err := testQueries.ListBookHymns(ctx, book.ID)
+	require.NoError(t, err)
+	require.Equal(t, audio.Key, rows[0].AudioKey)
+	require.EqualValues(t, 319, rows[0].AudioSeconds)
+	require.EqualValues(t, 4_000_000, rows[0].AudioSize)
+	require.Empty(t, rows[1].AudioKey)
+
+	// the same again: nothing changes
+	changed, err = testQueries.SetHymnAudio(ctx, set)
+	require.NoError(t, err)
+	require.Zero(t, changed)
+
+	// a hymn not in the book
+	changed, err = testQueries.SetHymnAudio(ctx, SetHymnAudioParams{AudioID: set.AudioID, BookID: book.ID, Number: 99})
+	require.NoError(t, err)
+	require.Zero(t, changed)
+	_, err = testQueries.GetHymnAudioID(ctx, GetHymnAudioIDParams{BookID: book.ID, Number: 99})
+	require.ErrorIs(t, err, sql.ErrNoRows)
+
+	// importing the words again, changed, keeps the recording
+	file.Hymns[0].Author = "C. MALAN"
+	_, err = store.ImportHymnBookTx(ctx, file, false)
+	require.NoError(t, err)
+	current, err := testQueries.GetHymnAudioID(ctx, GetHymnAudioIDParams{BookID: book.ID, Number: 1})
+	require.NoError(t, err)
+	require.Equal(t, set.AudioID, current)
+
+	// taken away
+	changed, err = testQueries.SetHymnAudio(ctx, SetHymnAudioParams{BookID: book.ID, Number: 1})
+	require.NoError(t, err)
+	require.EqualValues(t, 1, changed)
+	row, err = testQueries.GetHymn(ctx, GetHymnParams{BookID: book.ID, Number: 1})
+	require.NoError(t, err)
+	require.Empty(t, row.AudioKey)
+	require.Zero(t, row.AudioSeconds)
+}
+
+func TestDeletingTheMediaTakesTheRecordingAway(t *testing.T) {
+	file := testHymnBook(t)
+	ctx := context.Background()
+
+	imported, err := testStore().ImportHymnBookTx(ctx, file, false)
+	require.NoError(t, err)
+	audio := testAudio(t)
+	_, err = testQueries.SetHymnAudio(ctx, SetHymnAudioParams{
+		AudioID: sql.NullInt64{Int64: audio.ID, Valid: true}, AudioSeconds: 10, BookID: imported.Book.ID, Number: 2,
+	})
+	require.NoError(t, err)
+
+	_, err = testQueries.DeleteMedia(ctx, audio.ID)
+	require.NoError(t, err)
+
+	current, err := testQueries.GetHymnAudioID(ctx, GetHymnAudioIDParams{BookID: imported.Book.ID, Number: 2})
+	require.NoError(t, err)
+	require.False(t, current.Valid)
+}

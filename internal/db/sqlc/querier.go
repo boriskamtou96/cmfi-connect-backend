@@ -303,6 +303,8 @@ type Querier interface {
 	GetGameStanding(ctx context.Context, arg GetGameStandingParams) (GetGameStandingRow, error)
 	GetGameStats(ctx context.Context, since time.Time) (GetGameStatsRow, error)
 	GetHymn(ctx context.Context, arg GetHymnParams) (GetHymnRow, error)
+	// The recording of a hymn (NULL without one); no row when the hymn is not in the book.
+	GetHymnAudioID(ctx context.Context, arg GetHymnAudioIDParams) (sql.NullInt64, error)
 	GetHymnBookByCode(ctx context.Context, code string) (HymnBook, error)
 	GetImportunity(ctx context.Context, id int64) (Importunity, error)
 	GetImportunityMember(ctx context.Context, arg GetImportunityMemberParams) (ImportunityMember, error)
@@ -408,6 +410,7 @@ type Querier interface {
 	ListBlockedIDs(ctx context.Context, blockerID int64) ([]int64, error)
 	// Who among [user_ids] blocked [blocked_id]: no invitation from them.
 	ListBlockersAmong(ctx context.Context, arg ListBlockersAmongParams) ([]int64, error)
+	// With its recording, if any: audio_key is empty without one.
 	ListBookHymns(ctx context.Context, bookID int64) ([]ListBookHymnsRow, error)
 	// The questions of the lessons [user_id] finished: the challenge of the day
 	// draws from them.
@@ -663,6 +666,10 @@ type Querier interface {
 	SetGameLessonPosition(ctx context.Context, arg SetGameLessonPositionParams) error
 	SetGameLevelPosition(ctx context.Context, arg SetGameLevelPositionParams) error
 	SetGameQuestionPosition(ctx context.Context, arg SetGameQuestionPositionParams) error
+	// Gives a hymn its recording, or takes it away (null). 1 row when it changed,
+	// 0 when it already had it or the hymn is not in the book: the caller then
+	// gives the book a new version (TouchHymnBook) only when needed.
+	SetHymnAudio(ctx context.Context, arg SetHymnAudioParams) (int64, error)
 	// The id Wajub gave, learnt from its webhook when its first answer was lost.
 	SetPaymentProviderID(ctx context.Context, arg SetPaymentProviderIDParams) error
 	SetPaymentProviderRefundID(ctx context.Context, arg SetPaymentProviderRefundIDParams) error

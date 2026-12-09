@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -9,7 +10,9 @@ import (
 	"testing"
 	"time"
 
+	db "github.com/boriskamtou96/cmfi-connect-backend/internal/db/sqlc"
 	"github.com/boriskamtou96/cmfi-connect-backend/internal/hymns"
+	"github.com/boriskamtou96/cmfi-connect-backend/internal/media"
 	"github.com/boriskamtou96/cmfi-connect-backend/internal/utils"
 	"github.com/go-faker/faker/v4"
 	"github.com/stretchr/testify/require"
@@ -132,6 +135,39 @@ func TestGetHymn(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, get(t, router, token, "/v1/hymns/books/"+file.Book.Code+"/99", nil).Code)
 	require.Equal(t, http.StatusNotFound, get(t, router, token, "/v1/hymns/books/unknown-book", nil).Code)
 	require.Equal(t, http.StatusBadRequest, get(t, router, token, "/v1/hymns/books/"+file.Book.Code+"/zero", nil).Code)
+}
+
+func TestGetHymnBookGivesTheRecordings(t *testing.T) {
+	router, token, file := newHymnsTestServer(t)
+	ctx := context.Background()
+
+	book, err := testStore.GetHymnBookByCode(ctx, file.Book.Code)
+	require.NoError(t, err)
+	audio, err := testStore.CreateMedia(ctx, db.CreateMediaParams{
+		Key:         "test-" + strings.ToLower(faker.Username()) + ".m4a",
+		ContentType: media.M4A,
+		SizeBytes:   3_800_000,
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { _, _ = testStore.DeleteMedia(ctx, audio.ID) })
+	_, err = testStore.SetHymnAudio(ctx, db.SetHymnAudioParams{
+		AudioID: sql.NullInt64{Int64: audio.ID, Valid: true}, AudioSeconds: 319, BookID: book.ID, Number: 1,
+	})
+	require.NoError(t, err)
+
+	response := get(t, router, token, "/v1/hymns/books/"+file.Book.Code, nil)
+	require.Equal(t, http.StatusOK, response.Code)
+	var body bookBody
+	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &body))
+	require.Equal(t, &hymnAudioResponse{URL: mediaURL(audio.Key), DurationSeconds: 319, SizeBytes: 3_800_000},
+		body.Content.Hymns[0].Audio)
+	// a hymn without a recording has no "audio" at all
+	require.Nil(t, body.Content.Hymns[1].Audio)
+	require.NotContains(t, strings.SplitN(response.Body.String(), `"number":2`, 2)[1], `"audio"`)
+
+	one := get(t, router, token, "/v1/hymns/books/"+file.Book.Code+"/1", nil)
+	require.Equal(t, http.StatusOK, one.Code)
+	require.Contains(t, one.Body.String(), `"duration_seconds":319`)
 }
 
 func TestHymnsNeedAToken(t *testing.T) {
