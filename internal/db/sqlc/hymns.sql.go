@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"time"
 
@@ -94,8 +95,12 @@ func (q *Queries) DeleteHymnsNotIn(ctx context.Context, arg DeleteHymnsNotInPara
 }
 
 const getHymn = `-- name: GetHymn :one
-SELECT number, title, author, parts FROM hymns
-WHERE book_id = $1 AND number = $2
+SELECT h.number, h.title, h.author, h.parts, h.audio_seconds,
+       COALESCE(m.key, '')::text AS audio_key,
+       COALESCE(m.size_bytes, 0)::bigint AS audio_size
+FROM hymns h
+LEFT JOIN media m ON m.id = h.audio_id
+WHERE h.book_id = $1 AND h.number = $2
 LIMIT 1
 `
 
@@ -105,10 +110,13 @@ type GetHymnParams struct {
 }
 
 type GetHymnRow struct {
-	Number int32           `json:"number"`
-	Title  string          `json:"title"`
-	Author string          `json:"author"`
-	Parts  json.RawMessage `json:"parts"`
+	Number       int32           `json:"number"`
+	Title        string          `json:"title"`
+	Author       string          `json:"author"`
+	Parts        json.RawMessage `json:"parts"`
+	AudioSeconds int32           `json:"audio_seconds"`
+	AudioKey     string          `json:"audio_key"`
+	AudioSize    int64           `json:"audio_size"`
 }
 
 func (q *Queries) GetHymn(ctx context.Context, arg GetHymnParams) (GetHymnRow, error) {
@@ -119,8 +127,29 @@ func (q *Queries) GetHymn(ctx context.Context, arg GetHymnParams) (GetHymnRow, e
 		&i.Title,
 		&i.Author,
 		&i.Parts,
+		&i.AudioSeconds,
+		&i.AudioKey,
+		&i.AudioSize,
 	)
 	return i, err
+}
+
+const getHymnAudioID = `-- name: GetHymnAudioID :one
+SELECT audio_id FROM hymns
+WHERE book_id = $1 AND number = $2
+`
+
+type GetHymnAudioIDParams struct {
+	BookID int64 `json:"book_id"`
+	Number int32 `json:"number"`
+}
+
+// The recording of a hymn (NULL without one); no row when the hymn is not in the book.
+func (q *Queries) GetHymnAudioID(ctx context.Context, arg GetHymnAudioIDParams) (sql.NullInt64, error) {
+	row := q.db.QueryRowContext(ctx, getHymnAudioID, arg.BookID, arg.Number)
+	var audio_id sql.NullInt64
+	err := row.Scan(&audio_id)
+	return audio_id, err
 }
 
 const getHymnBookByCode = `-- name: GetHymnBookByCode :one
@@ -145,18 +174,26 @@ func (q *Queries) GetHymnBookByCode(ctx context.Context, code string) (HymnBook,
 }
 
 const listBookHymns = `-- name: ListBookHymns :many
-SELECT number, title, author, parts FROM hymns
-WHERE book_id = $1
-ORDER BY number
+SELECT h.number, h.title, h.author, h.parts, h.audio_seconds,
+       COALESCE(m.key, '')::text AS audio_key,
+       COALESCE(m.size_bytes, 0)::bigint AS audio_size
+FROM hymns h
+LEFT JOIN media m ON m.id = h.audio_id
+WHERE h.book_id = $1
+ORDER BY h.number
 `
 
 type ListBookHymnsRow struct {
-	Number int32           `json:"number"`
-	Title  string          `json:"title"`
-	Author string          `json:"author"`
-	Parts  json.RawMessage `json:"parts"`
+	Number       int32           `json:"number"`
+	Title        string          `json:"title"`
+	Author       string          `json:"author"`
+	Parts        json.RawMessage `json:"parts"`
+	AudioSeconds int32           `json:"audio_seconds"`
+	AudioKey     string          `json:"audio_key"`
+	AudioSize    int64           `json:"audio_size"`
 }
 
+// With its recording, if any: audio_key is empty without one.
 func (q *Queries) ListBookHymns(ctx context.Context, bookID int64) ([]ListBookHymnsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listBookHymns, bookID)
 	if err != nil {
@@ -171,6 +208,9 @@ func (q *Queries) ListBookHymns(ctx context.Context, bookID int64) ([]ListBookHy
 			&i.Title,
 			&i.Author,
 			&i.Parts,
+			&i.AudioSeconds,
+			&i.AudioKey,
+			&i.AudioSize,
 		); err != nil {
 			return nil, err
 		}
@@ -261,6 +301,38 @@ func (q *Queries) ListHymnNumbers(ctx context.Context, bookID int64) ([]int32, e
 		return nil, err
 	}
 	return items, nil
+}
+
+const setHymnAudio = `-- name: SetHymnAudio :execrows
+UPDATE hymns
+SET audio_id = $1,
+    audio_seconds = $2
+WHERE book_id = $3
+  AND number = $4
+  AND (audio_id IS DISTINCT FROM $1 OR audio_seconds <> $2)
+`
+
+type SetHymnAudioParams struct {
+	AudioID      sql.NullInt64 `json:"audio_id"`
+	AudioSeconds int32         `json:"audio_seconds"`
+	BookID       int64         `json:"book_id"`
+	Number       int32         `json:"number"`
+}
+
+// Gives a hymn its recording, or takes it away (null). 1 row when it changed,
+// 0 when it already had it or the hymn is not in the book: the caller then
+// gives the book a new version (TouchHymnBook) only when needed.
+func (q *Queries) SetHymnAudio(ctx context.Context, arg SetHymnAudioParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setHymnAudio,
+		arg.AudioID,
+		arg.AudioSeconds,
+		arg.BookID,
+		arg.Number,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const touchHymnBook = `-- name: TouchHymnBook :exec

@@ -30,6 +30,24 @@ type hymnResponse struct {
 	Author    string       `json:"author,omitempty"`
 	FirstLine string       `json:"first_line"`
 	Parts     []hymns.Part `json:"parts"`
+	// the recording of the hymn, when it has one
+	Audio *hymnAudioResponse `json:"audio,omitempty"`
+}
+
+// hymnAudioResponse is a hymn's recording: [URL] like the other media (the
+// CDN's address, or relative to the API host), to stream or keep offline.
+type hymnAudioResponse struct {
+	URL             string `json:"url"`
+	DurationSeconds int32  `json:"duration_seconds"`
+	SizeBytes       int64  `json:"size_bytes"`
+}
+
+// newHymnAudioResponse is nil for a hymn without a recording.
+func newHymnAudioResponse(key string, seconds int32, size int64) *hymnAudioResponse {
+	if key == "" {
+		return nil
+	}
+	return &hymnAudioResponse{URL: mediaURL(key), DurationSeconds: seconds, SizeBytes: size}
 }
 
 type hymnBookContentResponse struct {
@@ -105,6 +123,7 @@ func (s *Server) getHymnBook(c *gin.Context) {
 			internalServerError(c, err)
 			return
 		}
+		hymn.Audio = newHymnAudioResponse(row.AudioKey, row.AudioSeconds, row.AudioSize)
 		content = append(content, hymn)
 	}
 
@@ -158,6 +177,7 @@ func (s *Server) getHymn(c *gin.Context) {
 		internalServerError(c, err)
 		return
 	}
+	hymn.Audio = newHymnAudioResponse(row.AudioKey, row.AudioSeconds, row.AudioSize)
 	apiResponse(c, http.StatusOK, hymn)
 }
 

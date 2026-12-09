@@ -23,6 +23,10 @@ const (
 	requestTimeOut = 30
 	writeTimeOut   = 30
 	cancelTimeOut  = 60
+
+	readHeaderTimeOut = 10
+	idleTimeOut       = 120
+	maxHeaderBytes    = 64 << 10
 )
 
 func main() {
@@ -83,6 +87,12 @@ func main() {
 		Handler:      router,
 		ReadTimeout:  requestTimeOut * time.Second,
 		WriteTimeout: writeTimeOut * time.Second,
+		// the headers of a request come quickly or the connection is closed
+		// (a client that sends them byte by byte holds no connection)
+		ReadHeaderTimeout: readHeaderTimeOut * time.Second,
+		// a kept-alive connection with nothing to do is closed
+		IdleTimeout:    idleTimeOut * time.Second,
+		MaxHeaderBytes: maxHeaderBytes,
 	}
 
 	go func() {

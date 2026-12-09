@@ -19,6 +19,7 @@ RUN go mod download
 COPY . .
 RUN go build -trimpath -ldflags="-s -w" -o /out/server . \
  && go build -trimpath -ldflags="-s -w" -o /out/import-hymns ./cmd/import-hymns \
+ && go build -trimpath -ldflags="-s -w" -o /out/import-hymn-audio ./cmd/import-hymn-audio \
  && go build -trimpath -ldflags="-s -w" -o /out/promote ./cmd/promote \
  && go build -trimpath -ldflags="-s -w" -o /out/media-to-s3 ./cmd/media-to-s3
 

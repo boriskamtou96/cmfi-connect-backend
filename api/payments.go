@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
@@ -1046,16 +1047,28 @@ func (s *Server) ReconcilePayments(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			if s.money != nil {
-				s.reconcileOpenPayments(ctx, time.Now().Add(-time.Minute))
-			}
-			// the premium gifts left undone (a restart), again
-			s.giveGifts(ctx, sql.NullInt64{}, 50)
-			// the payment requests of the renewals that are due
-			if s.money != nil {
-				s.renewPremiums(ctx, time.Now())
-			}
+			s.reconcileOnce(ctx)
 		}
+	}
+}
+
+// reconcileOnce is one turn of [ReconcilePayments]. A panic is logged and
+// the next turn comes: unrecovered, it would stop the whole server, not only
+// this goroutine.
+func (s *Server) reconcileOnce(ctx context.Context) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			slog.Error("panic while reconciling the payments", "panic", fmt.Sprint(recovered), "stack", string(debug.Stack()))
+		}
+	}()
+	if s.money != nil {
+		s.reconcileOpenPayments(ctx, time.Now().Add(-time.Minute))
+	}
+	// the premium gifts left undone (a restart), again
+	s.giveGifts(ctx, sql.NullInt64{}, 50)
+	// the payment requests of the renewals that are due
+	if s.money != nil {
+		s.renewPremiums(ctx, time.Now())
 	}
 }
 

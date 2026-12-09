@@ -10126,6 +10126,3047 @@
           ]
         }
       ]
+    },
+    {
+      "title": {
+        "fr": "Les thèmes de la Bible"
+      },
+      "description": {
+        "fr": "La mer, les rêves, les larmes : un mot à travers toute la Bible."
+      },
+      "color": "#9C2F2F",
+      "lessons": [
+        {
+          "title": {
+            "fr": "Bethléhem"
+          },
+          "questions": [
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel prophète annonce que de Bethléhem Éphrata sortira celui qui dominera sur Israël ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Ésaïe"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Michée"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Jérémie"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Amos"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Et toi, Bethléhem Éphrata, petite entre les milliers de Juda, de toi sortira pour moi celui qui dominera sur Israël."
+              },
+              "source": "Michée 5.1"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quelle femme de Jacob fut enterrée sur le chemin d’Éphrata, qui est Bethléhem ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Rachel"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Léa"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Bilha"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Zilpa"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Rachel mourut, et elle fut enterrée sur le chemin d’Éphrata, qui est Bethléhem."
+              },
+              "source": "Genèse 35.19"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quelle Moabite arriva à Bethléhem avec sa belle-mère Naomi ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Orpa"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Tamar"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Rahab"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Ruth"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Naomi revint, et avec elle Ruth la Moabite, sa belle-fille ; elles arrivèrent à Bethléhem au commencement de la moisson des orges."
+              },
+              "source": "Ruth 1.22"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel homme riche de Bethléhem épousa Ruth ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Obed"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Élimélec"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Boaz"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Isaï"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Boaz prit Ruth, qui devint sa femme."
+              },
+              "source": "Ruth 4.13"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Chez qui, à Bethléhem, Samuel alla-t-il oindre le futur roi d’Israël ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Boaz"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Isaï"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Elkana"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Éli"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Je t’enverrai chez Isaï, Bethléhémite, car j’ai vu parmi ses fils celui que je désire pour roi."
+              },
+              "source": "1 Samuel 16.1"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Que désira boire David alors que les Philistins occupaient Bethléhem ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "L’eau de la citerne près de la porte"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Le vin de la vigne de Boaz"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Le lait des troupeaux d’Isaï"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "L’eau du puits de Jacob"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Qui me fera boire de l’eau de la citerne qui est à la porte de Bethléhem ? Trois vaillants hommes allèrent en puiser."
+              },
+              "source": "2 Samuel 23.15-16"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Pourquoi Joseph et Marie montèrent-ils de Nazareth à Bethléhem ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Pour la fête de Pâque"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Pour fuir Hérode"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Pour présenter l’enfant au temple"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Pour se faire inscrire lors d’un recensement"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "César Auguste ordonna un recensement ; Joseph monta à Bethléhem, parce qu’il était de la maison et de la famille de David."
+              },
+              "source": "Luc 2.1-4"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quels enfants de Bethléhem Hérode fit-il tuer ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Les premiers-nés seulement"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Ceux de moins d’un an"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Ceux de deux ans et au-dessous"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Tous les garçons de sept ans"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Hérode envoya tuer tous les enfants de deux ans et au-dessous qui étaient à Bethléhem et dans tout son territoire."
+              },
+              "source": "Matthieu 2.16"
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "La mer"
+          },
+          "questions": [
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel jour de la création Dieu appela-t-il « mers » l’amas des eaux ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Le premier jour"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Le troisième jour"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Le deuxième jour"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Le cinquième jour"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Dieu appela le sec terre, et il appela l’amas des eaux mers. Ce fut le troisième jour."
+              },
+              "source": "Genèse 1.10, 13"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quelle mer Israël traversa-t-il à pied sec en sortant d’Égypte ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "La mer Rouge"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "La mer Morte"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "La mer de Galilée"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "La grande mer"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Il a lancé dans la mer les chars de Pharaon et son armée ; ses combattants d’élite ont été engloutis dans la mer Rouge."
+              },
+              "source": "Exode 15.4"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Vers quelle ville Jonas s’embarqua-t-il pour fuir loin de la face de l’Éternel ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Ninive"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Tyr"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Alexandrie"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Tarsis"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Jonas se leva pour s’enfuir à Tarsis, loin de la face de l’Éternel. Il descendit à Japho, et il trouva un navire qui allait à Tarsis."
+              },
+              "source": "Jonas 1.3"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quelles paroles Jésus adressa-t-il à la mer pendant la tempête ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "« Que la lumière soit ! »"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "« Retire-toi ! »"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "« Silence ! tais-toi ! »"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "« Lève-toi et marche ! »"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Il menaça le vent, et dit à la mer : Silence ! tais-toi ! Et il y eut un grand calme."
+              },
+              "source": "Marc 4.39"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel disciple marcha sur les eaux pour aller vers Jésus ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Jean"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Pierre"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "André"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Thomas"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Pierre sortit de la barque, et marcha sur les eaux, pour aller vers Jésus."
+              },
+              "source": "Matthieu 14.29"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Combien de fois Paul dit-il avoir fait naufrage ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Trois fois"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Une fois"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Deux fois"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Sept fois"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Trois fois j’ai été battu de verges, une fois j’ai été lapidé, trois fois j’ai fait naufrage."
+              },
+              "source": "2 Corinthiens 11.25"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Environ combien de pourceaux se précipitèrent dans la mer à Gadara ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Deux cents"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Cinq cents"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Dix mille"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Deux mille"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Le troupeau se précipita des pentes escarpées dans la mer : il y en avait environ deux mille."
+              },
+              "source": "Marc 5.13"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Dans le nouveau ciel et la nouvelle terre, qu’est-ce qui « n’était plus » ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Le soleil"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Le temple"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "La mer"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Les étoiles"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Je vis un nouveau ciel et une nouvelle terre ; car le premier ciel et la première terre avaient disparu, et la mer n’était plus."
+              },
+              "source": "Apocalypse 21.1"
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "La soif"
+          },
+          "questions": [
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Que dit Jésus sur la croix, afin que l’Écriture fût accomplie ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "« J’ai faim »"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "« J’ai soif »"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "« Me voici »"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "« Lève-toi »"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Jésus, qui savait que tout était déjà consommé, dit, afin que l’Écriture fût accomplie : J’ai soif."
+              },
+              "source": "Jean 19.28"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Près de quel puits Jésus demanda-t-il à boire à une Samaritaine ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Le puits de Jacob"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Le puits de Béer-Schéba"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Le puits d’Abraham"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "La source de Guihon"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Là se trouvait le puits de Jacob. Jésus, fatigué du voyage, était assis au bord du puits."
+              },
+              "source": "Jean 4.6"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Qu’est-ce que Moïse frappa à Horeb pour que le peuple assoiffé puisse boire ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "La mer"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Le sable"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Un arbre"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Le rocher"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Tu frapperas le rocher, et il en sortira de l’eau, et le peuple boira."
+              },
+              "source": "Exode 17.6"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Où Dieu fit-il jaillir de l’eau pour Samson, pressé par la soif ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "À Gaza"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "À Tsorea"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "À Léchi"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "À Thimna"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Dieu fendit la cavité qui est à Léchi, et il en sortit de l’eau ; Samson but, son esprit se ranima, et il reprit vie."
+              },
+              "source": "Juges 15.19"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Dans le Psaume 42, quel animal soupire après des courants d’eau ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Une colombe"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Une biche"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Un agneau"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Une gazelle"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Comme une biche soupire après des courants d’eau, ainsi mon âme soupire après toi, ô Dieu !"
+              },
+              "source": "Psaume 42.2"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Dans le désert, que vit Agar quand Dieu lui ouvrit les yeux ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Un puits d’eau"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Une source chaude"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Un ange avec une cruche"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Une oasis de palmiers"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Dieu lui ouvrit les yeux, et elle vit un puits d’eau ; elle alla remplir d’eau l’outre, et donna à boire à l’enfant."
+              },
+              "source": "Genèse 21.19"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Selon les béatitudes, heureux ceux qui ont faim et soif de… ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "La sagesse"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "La paix"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "La vérité"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "La justice"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Heureux ceux qui ont faim et soif de la justice, car ils seront rassasiés !"
+              },
+              "source": "Matthieu 5.6"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Lors de quelle fête Jésus s’écria-t-il : « Si quelqu’un a soif, qu’il vienne à moi » ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "La Pâque"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "La Pentecôte"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "La fête des Tabernacles"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "La fête de la Dédicace"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Le dernier jour, le grand jour de la fête, Jésus s’écria : Si quelqu’un a soif, qu’il vienne à moi, et qu’il boive."
+              },
+              "source": "Jean 7.2, 37"
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Le repos"
+          },
+          "questions": [
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Selon l’épître aux Hébreux, à qui un repos de sabbat reste-t-il réservé ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Aux anges"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Au peuple de Dieu"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Aux seuls Lévites"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Aux rois d’Israël"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Il y a donc un repos de sabbat réservé au peuple de Dieu."
+              },
+              "source": "Hébreux 4.9"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Comment commence le commandement sur le sabbat ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "« Souviens-toi du jour du repos »"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "« Tu ne travailleras jamais »"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "« Honore ton père et ta mère »"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "« Repose-toi chaque soir »"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Souviens-toi du jour du repos, pour le sanctifier."
+              },
+              "source": "Exode 20.8"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "À qui Jésus promet-il le repos en disant « Venez à moi » ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Aux riches et aux puissants"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Aux prêtres du temple"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Aux enfants seulement"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "À ceux qui sont fatigués et chargés"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Venez à moi, vous tous qui êtes fatigués et chargés, et je vous donnerai du repos."
+              },
+              "source": "Matthieu 11.28"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Selon le Psaume 23, où le berger fait-il reposer sa brebis ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Près d’un grand feu"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Sur la montagne sainte"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Dans de verts pâturages"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Dans une bergerie de pierre"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Il me fait reposer dans de verts pâturages, il me dirige près des eaux paisibles."
+              },
+              "source": "Psaume 23.2"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quelle année la terre devait-elle avoir un repos complet ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "La troisième année"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "La septième année"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "La dixième année"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "La douzième année"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "La septième année sera un sabbat, un temps de repos pour la terre."
+              },
+              "source": "Lévitique 25.4"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Où Jésus dormait-il pendant la tempête sur le lac ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "À la poupe, sur le coussin"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Au sommet du mât"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Sur le rivage"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Dans la maison de Pierre"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Et lui, il dormait à la poupe sur le coussin."
+              },
+              "source": "Marc 4.38"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "À qui Jésus dit-il : « Venez à l’écart dans un lieu désert, et reposez-vous un peu » ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Aux foules"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "À Marthe et Marie"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Aux pharisiens"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Aux apôtres revenus de mission"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Les apôtres, s’étant rassemblés auprès de Jésus, lui racontèrent tout ce qu’ils avaient fait. Jésus leur dit : Venez à l’écart dans un lieu désert, et reposez-vous un peu."
+              },
+              "source": "Marc 6.30-31"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Selon Jésus, pour qui le sabbat a-t-il été fait ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Pour les prêtres"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Pour les anges"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Pour l’homme"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Pour le temple"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Le sabbat a été fait pour l’homme, et non l’homme pour le sabbat."
+              },
+              "source": "Marc 2.27"
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Le soleil"
+          },
+          "questions": [
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel jour de la création Dieu fit-il les deux grands luminaires ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Le premier jour"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Le quatrième jour"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Le deuxième jour"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Le sixième jour"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Dieu fit les deux grands luminaires… Ce fut le quatrième jour."
+              },
+              "source": "Genèse 1.16, 19"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Sur quelle ville Josué ordonna-t-il au soleil de s’arrêter ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Gabaon"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Jéricho"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Aï"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Hébron"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Soleil, arrête-toi sur Gabaon, et toi, lune, sur la vallée d’Ajalon !"
+              },
+              "source": "Josué 10.12"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "De combien de degrés l’ombre recula-t-elle, en signe pour le roi Ézéchias ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Trois degrés"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Sept degrés"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Quinze degrés"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Dix degrés"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Ésaïe invoqua l’Éternel, qui fit reculer l’ombre de dix degrés."
+              },
+              "source": "2 Rois 20.11"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Dans le songe de Joseph, le soleil, la lune et combien d’étoiles se prosternaient devant lui ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Sept"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Dix"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Onze"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Douze"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Le soleil, la lune et onze étoiles se prosternaient devant moi."
+              },
+              "source": "Genèse 37.9"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Selon l’Ecclésiaste, qu’est-ce qui n’existe pas sous le soleil ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Aucun juste"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Rien de nouveau"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Aucune joie"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Aucun repos"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Ce qui a été, c’est ce qui sera… il n’y a rien de nouveau sous le soleil."
+              },
+              "source": "Ecclésiaste 1.9"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Lors de quel événement le visage de Jésus resplendit-il comme le soleil ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "La transfiguration"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Son baptême"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "La multiplication des pains"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Son entrée à Jérusalem"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Il fut transfiguré devant eux ; son visage resplendit comme le soleil, et ses vêtements devinrent blancs comme la lumière."
+              },
+              "source": "Matthieu 17.2"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Selon Paul, que ne faut-il pas laisser le soleil se coucher dessus ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Notre travail"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Nos dettes"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Nos prières"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Notre colère"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Si vous vous mettez en colère, ne péchez point ; que le soleil ne se couche pas sur votre colère."
+              },
+              "source": "Éphésiens 4.26"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Que se passa-t-il de la sixième à la neuvième heure, pendant la crucifixion ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Un arc-en-ciel parut"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Il tomba de la grêle"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Le soleil s’obscurcit"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Le soleil s’arrêta"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Il était environ la sixième heure, et il y eut des ténèbres sur toute la terre, jusqu’à la neuvième heure. Le soleil s’obscurcit."
+              },
+              "source": "Luc 23.44-45"
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Les cheveux"
+          },
+          "questions": [
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Combien de tresses de la chevelure de Samson furent rasées ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Trois"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Sept"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Douze"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Quarante"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Elle appela un homme, et rasa les sept tresses de la tête de Samson."
+              },
+              "source": "Juges 16.19"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Que pesait la chevelure d’Absalom quand il la coupait chaque année ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Deux cents sicles"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Dix sicles"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Un talent"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Mille sicles"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Il pesait les cheveux de sa tête : ils pesaient deux cents sicles, poids du roi."
+              },
+              "source": "2 Samuel 14.26"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Dans quel arbre la tête d’Absalom resta-t-elle prise ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Un cèdre"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Un sycomore"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Un palmier"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Un térébinthe"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Le mulet passa sous les branches entrelacées d’un grand térébinthe, et la tête d’Absalom fut prise au térébinthe."
+              },
+              "source": "2 Samuel 18.9"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Selon Jésus, qu’est-ce qui est compté sur notre tête ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Nos péchés"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Nos jours"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Tous nos cheveux"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Nos rides"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Et même les cheveux de votre tête sont tous comptés."
+              },
+              "source": "Matthieu 10.30"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Qui essuya les pieds de Jésus avec ses cheveux après les avoir oints de parfum, à Béthanie ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Marthe"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Marie, sœur de Lazare"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Marie de Magdala"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Salomé"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Marie, ayant pris une livre d’un parfum de nard pur, oignit les pieds de Jésus, et elle lui essuya les pieds avec ses cheveux."
+              },
+              "source": "Jean 12.3"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "De quel prophète des petits garçons se moquèrent-ils en criant « Monte, chauve ! » ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Élisée"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Élie"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Jérémie"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Samuel"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Comme il montait par le chemin, des petits garçons se moquèrent de lui, et lui dirent : Monte, chauve !"
+              },
+              "source": "2 Rois 2.23"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Pendant quel vœu le rasoir ne devait-il pas passer sur la tête ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Le jeûne"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Le vœu de silence"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Le vœu de pauvreté"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Le naziréat"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Pendant tout le temps de son naziréat, le rasoir ne passera point sur sa tête."
+              },
+              "source": "Nombres 6.5"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "À quoi ressemblèrent les cheveux de Nebucadnetsar quand il vécut parmi les bêtes ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "À la laine des brebis"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "À la crinière d’un lion"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Aux plumes des aigles"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Aux ronces du désert"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Son corps fut trempé de la rosée du ciel ; jusqu’à ce que ses cheveux crûrent comme les plumes des aigles."
+              },
+              "source": "Daniel 4.33"
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Les larmes"
+          },
+          "questions": [
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Qui pleura si fort en se faisant reconnaître de ses frères que les Égyptiens l’entendirent ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Jacob"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Joseph"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Benjamin"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Juda"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Joseph ne put plus se contenir… Il éleva la voix en pleurant. Les Égyptiens l’entendirent."
+              },
+              "source": "Genèse 45.1-2"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel disciple pleura amèrement après avoir entendu le coq chanter ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Pierre"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Judas"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Thomas"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Jacques"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Pierre se souvint de la parole que Jésus avait dite… Et étant sorti, il pleura amèrement."
+              },
+              "source": "Matthieu 26.75"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Selon le Psaume 126, que feront ceux qui sèment avec larmes ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Ils récolteront des épines"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Ils seront consolés le soir même"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Ils ne verront pas la moisson"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Ils moissonneront avec chants d’allégresse"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Ceux qui sèment avec larmes moissonneront avec chants d’allégresse."
+              },
+              "source": "Psaume 126.5"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Selon l’Apocalypse, que fera Dieu de toute larme ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Il la changera en perle"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Il la gardera dans un livre"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Il l’essuiera de leurs yeux"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Il la changera en vin"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Il essuiera toute larme de leurs yeux, et la mort ne sera plus."
+              },
+              "source": "Apocalypse 21.4"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Le roi Ézéchias pria en pleurant. Combien d’années Dieu ajouta-t-il à sa vie ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Sept ans"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Quinze ans"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Dix ans"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Quarante ans"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "J’ai entendu ta prière, j’ai vu tes larmes… J’ajouterai à tes jours quinze années."
+              },
+              "source": "2 Rois 20.5-6"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quelle femme pria en pleurant à Silo, au point qu’Éli la crut ivre ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Anne"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Peninna"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Ruth"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Débora"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Et, l’amertume dans l’âme, elle pria l’Éternel et versa des pleurs."
+              },
+              "source": "1 Samuel 1.10"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Sur quelle ville Jésus pleura-t-il en s’en approchant ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Capernaüm"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Béthanie"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Jéricho"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Jérusalem"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Comme il approchait de la ville, Jésus, en la voyant, pleura sur elle."
+              },
+              "source": "Luc 19.41"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Où le psalmiste demande-t-il à Dieu de recueillir ses larmes ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Dans une coupe d’or"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Dans la mer"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Dans son outre"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Dans un vase d’albâtre"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Tu comptes les pas de ma vie errante ; recueille mes larmes dans ton outre."
+              },
+              "source": "Psaume 56.9"
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Les montagnes"
+          },
+          "questions": [
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Selon le Psaume 121, d’où vient le secours quand on lève les yeux vers les montagnes ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Des rois de la terre"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "De l’Éternel, qui a fait les cieux et la terre"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Des anges de la montagne"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Du temple de Jérusalem"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Je lève mes yeux vers les montagnes… D’où me viendra le secours ? Le secours me vient de l’Éternel, qui a fait les cieux et la terre."
+              },
+              "source": "Psaume 121.1-2"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quelle forteresse David prit-il aux Jébusiens, qui devint la cité de David ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Sion"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Hébron"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Silo"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Béthel"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Mais David s’empara de la forteresse de Sion : c’est la cité de David."
+              },
+              "source": "2 Samuel 5.7"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "De quelle montagne Barak descendit-il avec dix mille hommes pour combattre Sisera ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Le mont Carmel"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Le mont Hermon"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Le mont Ébal"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Le mont Thabor"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Barak descendit du mont Thabor, ayant dix mille hommes à sa suite."
+              },
+              "source": "Juges 4.14"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Pendant la bataille contre Amalek, qui soutenaient les mains de Moïse sur la colline ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Josué et Caleb"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Aaron et Josué"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Aaron et Hur"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Éléazar et Phinées"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Aaron et Hur soutenaient ses mains, l’un d’un côté, l’autre de l’autre ; et ses mains restèrent fermes jusqu’au coucher du soleil."
+              },
+              "source": "Exode 17.10-12"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Sur quelle montagne mourut Aaron, le frère de Moïse ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Le mont Nebo"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Le mont Hor"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Le mont Sinaï"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Le mont Garizim"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Moïse dépouilla Aaron de ses vêtements, et les fit revêtir à Éléazar, son fils. Aaron mourut là, au sommet de la montagne."
+              },
+              "source": "Nombres 20.27-28"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Après avoir renvoyé la foule nourrie par les pains, pourquoi Jésus monta-t-il seul sur la montagne ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Pour prier"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Pour dormir"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Pour enseigner les douze"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Pour fuir Hérode"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Quand il eut renvoyé la foule, il monta sur la montagne, pour prier à l’écart ; et, comme le soir était venu, il était là seul."
+              },
+              "source": "Matthieu 14.23"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Selon Jésus, une foi grande comme quoi suffit pour déplacer une montagne ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Une goutte d’eau"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Un grain de blé"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Une perle"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Un grain de sénevé"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Si vous aviez de la foi comme un grain de sénevé, vous diriez à cette montagne : Transporte-toi d’ici là, et elle se transporterait."
+              },
+              "source": "Matthieu 17.20"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Sur quel mont la bénédiction devait-elle être prononcée, face à la malédiction sur le mont Ébal ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Le mont Sion"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Le mont Morija"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Le mont Garizim"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Le mont Hermon"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Tu prononceras la bénédiction sur la montagne de Garizim, et la malédiction sur la montagne d’Ébal."
+              },
+              "source": "Deutéronome 11.29"
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Les rêves"
+          },
+          "questions": [
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Que vit Jacob en songe à Béthel ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Une colonne de feu"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Une échelle reliant la terre au ciel"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Un buisson ardent"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Sept épis de blé"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Il eut un songe. Et voici, une échelle était appuyée sur la terre, et son sommet touchait au ciel."
+              },
+              "source": "Genèse 28.12"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quels serviteurs de Pharaon Joseph rencontra-t-il en prison, qui avaient eu chacun un songe ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "L’échanson et le panetier"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Le chef des gardes et le scribe"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Le berger et le vigneron"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Le sorcier et le devin"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "L’échanson et le panetier du roi d’Égypte eurent tous les deux un songe dans une même nuit."
+              },
+              "source": "Genèse 40.5"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Dans le premier songe de Joseph, qu’est-ce qui se prosternait devant sa gerbe ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Les étoiles du ciel"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Les brebis de son père"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Les épis d’Égypte"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Les gerbes de ses frères"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Ma gerbe se leva et se tint debout, et vos gerbes l’entourèrent et se prosternèrent devant elle."
+              },
+              "source": "Genèse 37.7"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Dans le songe de Nebucadnetsar, de quoi était faite la tête de la statue ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "D’argent"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "D’airain"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "D’or pur"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "De fer"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "La tête de cette statue était d’or pur ; sa poitrine et ses bras étaient d’argent."
+              },
+              "source": "Daniel 2.32"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Que demanda Salomon quand Dieu lui apparut en songe à Gabaon ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Une longue vie"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Un cœur intelligent pour juger le peuple"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Les richesses"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "La mort de ses ennemis"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "Accorde donc à ton serviteur un cœur intelligent pour juger ton peuple, pour discerner le bien du mal !"
+              },
+              "source": "1 Rois 3.5, 9"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Après avoir été avertis en songe, par où les mages rentrèrent-ils dans leur pays ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Par un autre chemin"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Par Jérusalem"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Par la mer"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Par l’Égypte"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Divinement avertis en songe de ne pas retourner vers Hérode, ils regagnèrent leur pays par un autre chemin."
+              },
+              "source": "Matthieu 2.12"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Dans quel pays un ange dit-il en songe à Joseph de fuir avec l’enfant et sa mère ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "La Galilée"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "La Syrie"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Babylone"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "L’Égypte"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Un ange du Seigneur apparut en songe à Joseph, et dit : Lève-toi, prends le petit enfant et sa mère, fuis en Égypte."
+              },
+              "source": "Matthieu 2.13"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Qui fit dire à Pilate de ne rien faire à « ce juste », à cause d’un songe ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Hérode"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Le centenier"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Sa femme"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Caïphe"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Sa femme lui fit dire : Qu’il n’y ait rien entre toi et ce juste ; car aujourd’hui j’ai beaucoup souffert en songe à cause de lui."
+              },
+              "source": "Matthieu 27.19"
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Les vêtements"
+          },
+          "questions": [
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "De quoi étaient faits les premiers habits que Dieu fit pour Adam et Ève ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "De feuilles de figuier"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "De peau"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "De lin"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "De laine"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "L’Éternel Dieu fit à Adam et à sa femme des habits de peau, et il les en revêtit."
+              },
+              "source": "Genèse 3.21"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Quel vêtement Jacob fit-il pour Joseph, son fils préféré ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Une tunique de plusieurs couleurs"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Un manteau royal"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Une robe de lin fin"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Une ceinture d’or"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Israël aimait Joseph plus que tous ses autres fils… et il lui fit une tunique de plusieurs couleurs."
+              },
+              "source": "Genèse 37.3"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Avec quoi Élisée frappa-t-il les eaux du Jourdain après le départ d’Élie ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Son bâton"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Une branche d’olivier"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Une corne de bélier"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Le manteau d’Élie"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Il prit le manteau qu’Élie avait laissé tomber, et il en frappa les eaux."
+              },
+              "source": "2 Rois 2.13-14"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Depuis combien de temps souffrait la femme guérie en touchant le bord du vêtement de Jésus ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Sept ans"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Dix-huit ans"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Douze ans"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Trente-huit ans"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Une femme atteinte d’une perte de sang depuis douze ans s’approcha par derrière et toucha le bord de son vêtement."
+              },
+              "source": "Matthieu 9.20"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Pourquoi les soldats tirèrent-ils au sort la tunique de Jésus au lieu de la déchirer ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Elle était tissée d’or"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Elle était sans couture, d’un seul tissu"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Elle venait du temple"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Pilate l’avait ordonné"
+                  }
+                }
+              ],
+              "answer": "b",
+              "explanation": {
+                "fr": "La tunique était sans couture, d’un seul tissu depuis le haut jusqu’en bas. Ne la déchirons pas, mais tirons au sort."
+              },
+              "source": "Jean 19.23-24"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Pendant combien d’années les vêtements d’Israël ne s’usèrent-ils pas dans le désert ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Quarante ans"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Sept ans"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "Douze ans"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Vingt ans"
+                  }
+                }
+              ],
+              "answer": "a",
+              "explanation": {
+                "fr": "Ton vêtement ne s’est point usé sur toi, et ton pied ne s’est point enflé, pendant ces quarante années."
+              },
+              "source": "Deutéronome 8.4"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Dans l’armure de Dieu, quelle ceinture faut-il avoir aux reins ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "La foi"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "La paix"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "La justice"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "La vérité"
+                  }
+                }
+              ],
+              "answer": "d",
+              "explanation": {
+                "fr": "Tenez donc ferme : ayez à vos reins la vérité pour ceinture ; revêtez la cuirasse de la justice."
+              },
+              "source": "Éphésiens 6.14"
+            },
+            {
+              "kind": "choice",
+              "prompt": {
+                "fr": "Que fit apporter le père en premier pour le fils prodigue revenu ?"
+              },
+              "choices": [
+                {
+                  "id": "a",
+                  "text": {
+                    "fr": "Le veau gras"
+                  }
+                },
+                {
+                  "id": "b",
+                  "text": {
+                    "fr": "Un anneau"
+                  }
+                },
+                {
+                  "id": "c",
+                  "text": {
+                    "fr": "La plus belle robe"
+                  }
+                },
+                {
+                  "id": "d",
+                  "text": {
+                    "fr": "Des souliers"
+                  }
+                }
+              ],
+              "answer": "c",
+              "explanation": {
+                "fr": "Le père dit à ses serviteurs : Apportez vite la plus belle robe, et l’en revêtez ; mettez-lui un anneau au doigt, et des souliers aux pieds."
+              },
+              "source": "Luc 15.22"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
