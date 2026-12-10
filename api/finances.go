@@ -15,7 +15,39 @@ import (
 	db "github.com/boriskamtou96/cmfi-connect-backend/internal/db/sqlc"
 	"github.com/boriskamtou96/cmfi-connect-backend/internal/token"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
+
+// Creations sent again: the app notes offline and sends its queue when the
+// network is back, so a creation whose answer was lost comes a second time.
+// With the id the phone chose for it (client_id, optional), the server gives
+// back the row it already made instead of a new one.
+
+// nullClientID is the phone's id as the database keeps it.
+func nullClientID(id *uuid.UUID) uuid.NullUUID {
+	if id == nil {
+		return uuid.NullUUID{}
+	}
+	return uuid.NullUUID{UUID: *id, Valid: true}
+}
+
+// answeredMade answers with what was already made for [clientID], if
+// anything: true when it answered (the row, or an error).
+func answeredMade[T any](c *gin.Context, clientID *uuid.UUID, find func(uuid.UUID) (T, error), answer func(T)) bool {
+	if clientID == nil {
+		return false
+	}
+	made, err := find(*clientID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false
+	}
+	if err != nil {
+		internalServerError(c, err)
+		return true
+	}
+	answer(made)
+	return true
+}
 
 // Mes finances: the commitments of the « Imitateurs de ZTF dans les
 // Finances », the money a member notes (incomes, tithe, offerings, expenses in
@@ -310,6 +342,8 @@ type financeEntryBody struct {
 	Day        string `json:"day"`
 	EnvelopeID *int64 `json:"envelope_id"`
 	Note       string `json:"note"`
+	// at creation only: see nullClientID
+	ClientID *uuid.UUID `json:"client_id"`
 }
 
 type financeEntryResponse struct {
@@ -377,17 +411,30 @@ func (s *Server) createFinanceEntry(c *gin.Context) {
 		badRequestError(c, err)
 		return
 	}
-	params, err := s.checkedFinanceEntry(c, authUserID(c), body, sql.NullInt64{})
+	userID := authUserID(c)
+	find := func(clientID uuid.UUID) (db.FinanceEntry, error) {
+		return s.store.FinanceEntryByClientID(c, db.FinanceEntryByClientIDParams{UserID: userID, ClientID: clientID})
+	}
+	answer := func(entry db.FinanceEntry) { apiResponse(c, http.StatusCreated, toFinanceEntryResponse(entry)) }
+	if answeredMade(c, body.ClientID, find, answer) {
+		return
+	}
+	params, err := s.checkedFinanceEntry(c, userID, body, sql.NullInt64{})
 	if err != nil {
 		badRequestError(c, err)
 		return
 	}
+	params.ClientID = nullClientID(body.ClientID)
 	entry, err := s.store.CreateFinanceEntry(c, params)
 	if err != nil {
+		// the same creation, sent twice at once
+		if isUniqueViolation(err, "finance_entries_client") && answeredMade(c, body.ClientID, find, answer) {
+			return
+		}
 		internalServerError(c, err)
 		return
 	}
-	apiResponse(c, http.StatusCreated, toFinanceEntryResponse(entry))
+	answer(entry)
 }
 
 // PUT /v1/finances/entries/:id: money noted, changed.
@@ -459,6 +506,8 @@ type financeEnvelopeBody struct {
 	Category     *string `json:"category"`
 	SharePercent *int32  `json:"share_percent"`
 	ShareAmount  *int64  `json:"share_amount"`
+	// at creation only: see nullClientID
+	ClientID *uuid.UUID `json:"client_id"`
 }
 
 // checked is the envelope as the database takes it.
@@ -548,12 +597,21 @@ func (s *Server) createFinanceEnvelope(c *gin.Context) {
 		badRequestError(c, err)
 		return
 	}
+	userID := authUserID(c)
+	find := func(clientID uuid.UUID) (db.FinanceEnvelope, error) {
+		return s.store.FinanceEnvelopeByClientID(c, db.FinanceEnvelopeByClientIDParams{UserID: userID, ClientID: clientID})
+	}
+	answer := func(envelope db.FinanceEnvelope) {
+		apiResponse(c, http.StatusCreated, toFinanceEnvelopeResponse(envelope))
+	}
+	if answeredMade(c, body.ClientID, find, answer) {
+		return
+	}
 	name, category, percent, amount, err := body.checked()
 	if err != nil {
 		badRequestError(c, err)
 		return
 	}
-	userID := authUserID(c)
 	envelopes, err := s.store.ListFinanceEnvelopes(c, userID)
 	if err != nil {
 		internalServerError(c, err)
@@ -565,12 +623,16 @@ func (s *Server) createFinanceEnvelope(c *gin.Context) {
 	}
 	envelope, err := s.store.CreateFinanceEnvelopeTx(c, db.CreateFinanceEnvelopeParams{
 		UserID: userID, Name: name, Category: category, SharePercent: percent, ShareAmount: amount,
+		ClientID: nullClientID(body.ClientID),
 	}, financeThisMonth())
 	if err != nil {
+		if isUniqueViolation(err, "finance_envelopes_client") && answeredMade(c, body.ClientID, find, answer) {
+			return
+		}
 		internalServerError(c, err)
 		return
 	}
-	apiResponse(c, http.StatusCreated, toFinanceEnvelopeResponse(envelope))
+	answer(envelope)
 }
 
 // PUT /v1/finances/envelopes/:id: the envelope as it must be now (name,
@@ -802,11 +864,15 @@ type debtBody struct {
 	StartedOn string  `json:"started_on"`
 	DueOn     *string `json:"due_on"`
 	Note      string  `json:"note"`
+	// at creation only: see nullClientID
+	ClientID *uuid.UUID `json:"client_id"`
 }
 
 type debtPaymentBody struct {
 	Amount int64  `json:"amount"`
 	PaidOn string `json:"paid_on"`
+	// see nullClientID
+	ClientID *uuid.UUID `json:"client_id"`
 }
 
 type debtPaymentResponse struct {
@@ -921,16 +987,28 @@ func (s *Server) createDebt(c *gin.Context) {
 		badRequestError(c, err)
 		return
 	}
+	userID := authUserID(c)
+	find := func(clientID uuid.UUID) (db.Debt, error) {
+		return s.store.DebtByClientID(c, db.DebtByClientIDParams{UserID: userID, ClientID: clientID})
+	}
+	// a debt made before may have repayments since: read it whole
+	answerMade := func(debt db.Debt) { s.debtByID(c, http.StatusCreated, debt.ID) }
+	if answeredMade(c, body.ClientID, find, answerMade) {
+		return
+	}
 	creditor, startedOn, dueOn, note, err := body.checked()
 	if err != nil {
 		badRequestError(c, err)
 		return
 	}
 	debt, err := s.store.CreateDebt(c, db.CreateDebtParams{
-		UserID: authUserID(c), Creditor: creditor, Amount: body.Amount,
-		StartedOn: startedOn, DueOn: dueOn, Note: note,
+		UserID: userID, Creditor: creditor, Amount: body.Amount,
+		StartedOn: startedOn, DueOn: dueOn, Note: note, ClientID: nullClientID(body.ClientID),
 	})
 	if err != nil {
+		if isUniqueViolation(err, "debts_client") && answeredMade(c, body.ClientID, find, answerMade) {
+			return
+		}
 		internalServerError(c, err)
 		return
 	}
@@ -1026,7 +1104,21 @@ func (s *Server) addDebtPayment(c *gin.Context) {
 		internalServerError(c, err)
 		return
 	}
-	if _, err := s.store.AddDebtPaymentTx(c, db.AddDebtPaymentParams{DebtID: id, UserID: userID, Amount: body.Amount, PaidOn: paidOn}); err != nil {
+	// sent again: the repayment is already counted, so it is not checked
+	// against what is left (it would look too large)
+	find := func(clientID uuid.UUID) (db.DebtPayment, error) {
+		return s.store.DebtPaymentByClientID(c, db.DebtPaymentByClientIDParams{DebtID: id, UserID: userID, ClientID: clientID})
+	}
+	answer := func(db.DebtPayment) { s.debtByID(c, http.StatusCreated, id) }
+	if answeredMade(c, body.ClientID, find, answer) {
+		return
+	}
+	if _, err := s.store.AddDebtPaymentTx(c, db.AddDebtPaymentParams{
+		DebtID: id, UserID: userID, Amount: body.Amount, PaidOn: paidOn, ClientID: nullClientID(body.ClientID),
+	}); err != nil {
+		if isUniqueViolation(err, "debt_payments_client") && answeredMade(c, body.ClientID, find, answer) {
+			return
+		}
 		if errors.Is(err, sql.ErrNoRows) {
 			c.JSON(http.StatusBadRequest, NewErrorResponse(http.StatusBadRequest, "PAYMENT_TOO_LARGE",
 				fmt.Errorf("more than what is left of the debt")))
