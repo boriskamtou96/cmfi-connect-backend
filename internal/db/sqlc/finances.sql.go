@@ -10,23 +10,25 @@ import (
 	"database/sql"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/lib/pq"
 )
 
 const addDebtPayment = `-- name: AddDebtPayment :one
-INSERT INTO debt_payments (debt_id, amount, paid_on)
-SELECT d.id, $1::bigint, $2::date
+INSERT INTO debt_payments (debt_id, amount, paid_on, client_id)
+SELECT d.id, $1::bigint, $2::date, $3::uuid
 FROM debts d
-WHERE d.id = $3::bigint AND d.user_id = $4::bigint
+WHERE d.id = $4::bigint AND d.user_id = $5::bigint
   AND d.amount - COALESCE((SELECT SUM(p.amount) FROM debt_payments p WHERE p.debt_id = d.id), 0) >= $1::bigint
-RETURNING id, debt_id, amount, paid_on, created_at
+RETURNING id, debt_id, amount, paid_on, created_at, client_id
 `
 
 type AddDebtPaymentParams struct {
-	Amount int64     `json:"amount"`
-	PaidOn time.Time `json:"paid_on"`
-	DebtID int64     `json:"debt_id"`
-	UserID int64     `json:"user_id"`
+	Amount   int64         `json:"amount"`
+	PaidOn   time.Time     `json:"paid_on"`
+	ClientID uuid.NullUUID `json:"client_id"`
+	DebtID   int64         `json:"debt_id"`
+	UserID   int64         `json:"user_id"`
 }
 
 // A repayment, only when it doesn't exceed what is left (no row otherwise).
@@ -36,6 +38,7 @@ func (q *Queries) AddDebtPayment(ctx context.Context, arg AddDebtPaymentParams) 
 	row := q.db.QueryRowContext(ctx, addDebtPayment,
 		arg.Amount,
 		arg.PaidOn,
+		arg.ClientID,
 		arg.DebtID,
 		arg.UserID,
 	)
@@ -46,6 +49,7 @@ func (q *Queries) AddDebtPayment(ctx context.Context, arg AddDebtPaymentParams) 
 		&i.Amount,
 		&i.PaidOn,
 		&i.CreatedAt,
+		&i.ClientID,
 	)
 	return i, err
 }
@@ -133,18 +137,19 @@ func (q *Queries) CountFinanceRecords(ctx context.Context, userID int64) (int64,
 }
 
 const createDebt = `-- name: CreateDebt :one
-INSERT INTO debts (user_id, creditor, amount, started_on, due_on, note)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, user_id, creditor, amount, started_on, due_on, note, created_at
+INSERT INTO debts (user_id, creditor, amount, started_on, due_on, note, client_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, user_id, creditor, amount, started_on, due_on, note, created_at, client_id
 `
 
 type CreateDebtParams struct {
-	UserID    int64        `json:"user_id"`
-	Creditor  string       `json:"creditor"`
-	Amount    int64        `json:"amount"`
-	StartedOn time.Time    `json:"started_on"`
-	DueOn     sql.NullTime `json:"due_on"`
-	Note      string       `json:"note"`
+	UserID    int64         `json:"user_id"`
+	Creditor  string        `json:"creditor"`
+	Amount    int64         `json:"amount"`
+	StartedOn time.Time     `json:"started_on"`
+	DueOn     sql.NullTime  `json:"due_on"`
+	Note      string        `json:"note"`
+	ClientID  uuid.NullUUID `json:"client_id"`
 }
 
 func (q *Queries) CreateDebt(ctx context.Context, arg CreateDebtParams) (Debt, error) {
@@ -155,6 +160,7 @@ func (q *Queries) CreateDebt(ctx context.Context, arg CreateDebtParams) (Debt, e
 		arg.StartedOn,
 		arg.DueOn,
 		arg.Note,
+		arg.ClientID,
 	)
 	var i Debt
 	err := row.Scan(
@@ -166,14 +172,15 @@ func (q *Queries) CreateDebt(ctx context.Context, arg CreateDebtParams) (Debt, e
 		&i.DueOn,
 		&i.Note,
 		&i.CreatedAt,
+		&i.ClientID,
 	)
 	return i, err
 }
 
 const createFinanceEntry = `-- name: CreateFinanceEntry :one
-INSERT INTO finance_entries (user_id, kind, amount, day, envelope_id, note)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, user_id, kind, amount, day, envelope_id, note, created_at
+INSERT INTO finance_entries (user_id, kind, amount, day, envelope_id, note, client_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, user_id, kind, amount, day, envelope_id, note, created_at, client_id
 `
 
 type CreateFinanceEntryParams struct {
@@ -183,6 +190,7 @@ type CreateFinanceEntryParams struct {
 	Day        time.Time     `json:"day"`
 	EnvelopeID sql.NullInt64 `json:"envelope_id"`
 	Note       string        `json:"note"`
+	ClientID   uuid.NullUUID `json:"client_id"`
 }
 
 func (q *Queries) CreateFinanceEntry(ctx context.Context, arg CreateFinanceEntryParams) (FinanceEntry, error) {
@@ -193,6 +201,7 @@ func (q *Queries) CreateFinanceEntry(ctx context.Context, arg CreateFinanceEntry
 		arg.Day,
 		arg.EnvelopeID,
 		arg.Note,
+		arg.ClientID,
 	)
 	var i FinanceEntry
 	err := row.Scan(
@@ -204,17 +213,18 @@ func (q *Queries) CreateFinanceEntry(ctx context.Context, arg CreateFinanceEntry
 		&i.EnvelopeID,
 		&i.Note,
 		&i.CreatedAt,
+		&i.ClientID,
 	)
 	return i, err
 }
 
 const createFinanceEnvelope = `-- name: CreateFinanceEnvelope :one
-INSERT INTO finance_envelopes (user_id, name, position, category, share_percent, share_amount)
+INSERT INTO finance_envelopes (user_id, name, position, category, share_percent, share_amount, client_id)
 VALUES ($1::bigint, $2::text,
         COALESCE((SELECT MAX(position) + 1 FROM finance_envelopes
                   WHERE user_id = $1::bigint AND archived_at IS NULL), 0),
-        $3, $4, $5)
-RETURNING id, user_id, name, position, archived_at, created_at, category, share_percent, share_amount
+        $3, $4, $5, $6)
+RETURNING id, user_id, name, position, archived_at, created_at, category, share_percent, share_amount, client_id
 `
 
 type CreateFinanceEnvelopeParams struct {
@@ -223,6 +233,7 @@ type CreateFinanceEnvelopeParams struct {
 	Category     sql.NullString `json:"category"`
 	SharePercent sql.NullInt16  `json:"share_percent"`
 	ShareAmount  sql.NullInt64  `json:"share_amount"`
+	ClientID     uuid.NullUUID  `json:"client_id"`
 }
 
 // A new envelope comes last.
@@ -233,6 +244,7 @@ func (q *Queries) CreateFinanceEnvelope(ctx context.Context, arg CreateFinanceEn
 		arg.Category,
 		arg.SharePercent,
 		arg.ShareAmount,
+		arg.ClientID,
 	)
 	var i FinanceEnvelope
 	err := row.Scan(
@@ -245,6 +257,61 @@ func (q *Queries) CreateFinanceEnvelope(ctx context.Context, arg CreateFinanceEn
 		&i.Category,
 		&i.SharePercent,
 		&i.ShareAmount,
+		&i.ClientID,
+	)
+	return i, err
+}
+
+const debtByClientID = `-- name: DebtByClientID :one
+SELECT id, user_id, creditor, amount, started_on, due_on, note, created_at, client_id FROM debts WHERE user_id = $1::bigint AND client_id = $2::uuid
+`
+
+type DebtByClientIDParams struct {
+	UserID   int64     `json:"user_id"`
+	ClientID uuid.UUID `json:"client_id"`
+}
+
+// The debt already made for this id of the phone (a creation sent again).
+func (q *Queries) DebtByClientID(ctx context.Context, arg DebtByClientIDParams) (Debt, error) {
+	row := q.db.QueryRowContext(ctx, debtByClientID, arg.UserID, arg.ClientID)
+	var i Debt
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Creditor,
+		&i.Amount,
+		&i.StartedOn,
+		&i.DueOn,
+		&i.Note,
+		&i.CreatedAt,
+		&i.ClientID,
+	)
+	return i, err
+}
+
+const debtPaymentByClientID = `-- name: DebtPaymentByClientID :one
+SELECT p.id, p.debt_id, p.amount, p.paid_on, p.created_at, p.client_id FROM debt_payments p
+JOIN debts d ON d.id = p.debt_id
+WHERE p.debt_id = $1::bigint AND d.user_id = $2::bigint AND p.client_id = $3::uuid
+`
+
+type DebtPaymentByClientIDParams struct {
+	DebtID   int64     `json:"debt_id"`
+	UserID   int64     `json:"user_id"`
+	ClientID uuid.UUID `json:"client_id"`
+}
+
+// The repayment already made for this id of the phone (a creation sent again).
+func (q *Queries) DebtPaymentByClientID(ctx context.Context, arg DebtPaymentByClientIDParams) (DebtPayment, error) {
+	row := q.db.QueryRowContext(ctx, debtPaymentByClientID, arg.DebtID, arg.UserID, arg.ClientID)
+	var i DebtPayment
+	err := row.Scan(
+		&i.ID,
+		&i.DebtID,
+		&i.Amount,
+		&i.PaidOn,
+		&i.CreatedAt,
+		&i.ClientID,
 	)
 	return i, err
 }
@@ -390,6 +457,61 @@ func (q *Queries) EnvelopeHasExpenses(ctx context.Context, envelopeID sql.NullIn
 	var used bool
 	err := row.Scan(&used)
 	return used, err
+}
+
+const financeEntryByClientID = `-- name: FinanceEntryByClientID :one
+SELECT id, user_id, kind, amount, day, envelope_id, note, created_at, client_id FROM finance_entries WHERE user_id = $1::bigint AND client_id = $2::uuid
+`
+
+type FinanceEntryByClientIDParams struct {
+	UserID   int64     `json:"user_id"`
+	ClientID uuid.UUID `json:"client_id"`
+}
+
+// The entry already made for this id of the phone (a creation sent again).
+func (q *Queries) FinanceEntryByClientID(ctx context.Context, arg FinanceEntryByClientIDParams) (FinanceEntry, error) {
+	row := q.db.QueryRowContext(ctx, financeEntryByClientID, arg.UserID, arg.ClientID)
+	var i FinanceEntry
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Kind,
+		&i.Amount,
+		&i.Day,
+		&i.EnvelopeID,
+		&i.Note,
+		&i.CreatedAt,
+		&i.ClientID,
+	)
+	return i, err
+}
+
+const financeEnvelopeByClientID = `-- name: FinanceEnvelopeByClientID :one
+SELECT id, user_id, name, position, archived_at, created_at, category, share_percent, share_amount, client_id FROM finance_envelopes WHERE user_id = $1::bigint AND client_id = $2::uuid
+`
+
+type FinanceEnvelopeByClientIDParams struct {
+	UserID   int64     `json:"user_id"`
+	ClientID uuid.UUID `json:"client_id"`
+}
+
+// The envelope already made for this id of the phone (a creation sent again).
+func (q *Queries) FinanceEnvelopeByClientID(ctx context.Context, arg FinanceEnvelopeByClientIDParams) (FinanceEnvelope, error) {
+	row := q.db.QueryRowContext(ctx, financeEnvelopeByClientID, arg.UserID, arg.ClientID)
+	var i FinanceEnvelope
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Name,
+		&i.Position,
+		&i.ArchivedAt,
+		&i.CreatedAt,
+		&i.Category,
+		&i.SharePercent,
+		&i.ShareAmount,
+		&i.ClientID,
+	)
+	return i, err
 }
 
 const financeTotals = `-- name: FinanceTotals :one
@@ -547,7 +669,7 @@ func (q *Queries) GetDebt(ctx context.Context, arg GetDebtParams) (GetDebtRow, e
 }
 
 const getFinanceEntry = `-- name: GetFinanceEntry :one
-SELECT id, user_id, kind, amount, day, envelope_id, note, created_at FROM finance_entries WHERE id = $1 AND user_id = $2
+SELECT id, user_id, kind, amount, day, envelope_id, note, created_at, client_id FROM finance_entries WHERE id = $1 AND user_id = $2
 `
 
 type GetFinanceEntryParams struct {
@@ -567,12 +689,13 @@ func (q *Queries) GetFinanceEntry(ctx context.Context, arg GetFinanceEntryParams
 		&i.EnvelopeID,
 		&i.Note,
 		&i.CreatedAt,
+		&i.ClientID,
 	)
 	return i, err
 }
 
 const getFinanceEnvelope = `-- name: GetFinanceEnvelope :one
-SELECT id, user_id, name, position, archived_at, created_at, category, share_percent, share_amount FROM finance_envelopes WHERE id = $1 AND user_id = $2
+SELECT id, user_id, name, position, archived_at, created_at, category, share_percent, share_amount, client_id FROM finance_envelopes WHERE id = $1 AND user_id = $2
 `
 
 type GetFinanceEnvelopeParams struct {
@@ -593,6 +716,7 @@ func (q *Queries) GetFinanceEnvelope(ctx context.Context, arg GetFinanceEnvelope
 		&i.Category,
 		&i.SharePercent,
 		&i.ShareAmount,
+		&i.ClientID,
 	)
 	return i, err
 }
@@ -625,7 +749,7 @@ func (q *Queries) GetFinanceProfile(ctx context.Context, userID int64) (FinanceP
 }
 
 const listDebtPayments = `-- name: ListDebtPayments :many
-SELECT p.id, p.debt_id, p.amount, p.paid_on, p.created_at
+SELECT p.id, p.debt_id, p.amount, p.paid_on, p.created_at, p.client_id
 FROM debt_payments p
 JOIN debts d ON d.id = p.debt_id
 WHERE d.user_id = $1
@@ -647,6 +771,7 @@ func (q *Queries) ListDebtPayments(ctx context.Context, userID int64) ([]DebtPay
 			&i.Amount,
 			&i.PaidOn,
 			&i.CreatedAt,
+			&i.ClientID,
 		); err != nil {
 			return nil, err
 		}
@@ -719,7 +844,7 @@ func (q *Queries) ListDebts(ctx context.Context, userID int64) ([]ListDebtsRow, 
 }
 
 const listFinanceEntries = `-- name: ListFinanceEntries :many
-SELECT id, user_id, kind, amount, day, envelope_id, note, created_at FROM finance_entries
+SELECT id, user_id, kind, amount, day, envelope_id, note, created_at, client_id FROM finance_entries
 WHERE user_id = $1::bigint AND day >= $2::date AND day < $3::date
 ORDER BY day DESC, id DESC
 `
@@ -748,6 +873,7 @@ func (q *Queries) ListFinanceEntries(ctx context.Context, arg ListFinanceEntries
 			&i.EnvelopeID,
 			&i.Note,
 			&i.CreatedAt,
+			&i.ClientID,
 		); err != nil {
 			return nil, err
 		}
@@ -763,7 +889,7 @@ func (q *Queries) ListFinanceEntries(ctx context.Context, arg ListFinanceEntries
 }
 
 const listFinanceEnvelopes = `-- name: ListFinanceEnvelopes :many
-SELECT id, user_id, name, position, archived_at, created_at, category, share_percent, share_amount FROM finance_envelopes
+SELECT id, user_id, name, position, archived_at, created_at, category, share_percent, share_amount, client_id FROM finance_envelopes
 WHERE user_id = $1 AND archived_at IS NULL
 ORDER BY position, id
 `
@@ -787,6 +913,7 @@ func (q *Queries) ListFinanceEnvelopes(ctx context.Context, userID int64) ([]Fin
 			&i.Category,
 			&i.SharePercent,
 			&i.ShareAmount,
+			&i.ClientID,
 		); err != nil {
 			return nil, err
 		}
@@ -886,7 +1013,7 @@ func (q *Queries) LockDebt(ctx context.Context, arg LockDebtParams) (int64, erro
 }
 
 const lockFinanceEnvelope = `-- name: LockFinanceEnvelope :one
-SELECT id, user_id, name, position, archived_at, created_at, category, share_percent, share_amount FROM finance_envelopes
+SELECT id, user_id, name, position, archived_at, created_at, category, share_percent, share_amount, client_id FROM finance_envelopes
 WHERE id = $1 AND user_id = $2 AND archived_at IS NULL
 FOR UPDATE
 `
@@ -910,6 +1037,7 @@ func (q *Queries) LockFinanceEnvelope(ctx context.Context, arg LockFinanceEnvelo
 		&i.Category,
 		&i.SharePercent,
 		&i.ShareAmount,
+		&i.ClientID,
 	)
 	return i, err
 }
@@ -1115,7 +1243,7 @@ const updateDebt = `-- name: UpdateDebt :one
 UPDATE debts
 SET creditor = $3, amount = $4, started_on = $5, due_on = $6, note = $7
 WHERE id = $1 AND user_id = $2
-RETURNING id, user_id, creditor, amount, started_on, due_on, note, created_at
+RETURNING id, user_id, creditor, amount, started_on, due_on, note, created_at, client_id
 `
 
 type UpdateDebtParams struct {
@@ -1148,6 +1276,7 @@ func (q *Queries) UpdateDebt(ctx context.Context, arg UpdateDebtParams) (Debt, e
 		&i.DueOn,
 		&i.Note,
 		&i.CreatedAt,
+		&i.ClientID,
 	)
 	return i, err
 }
@@ -1156,7 +1285,7 @@ const updateFinanceEntry = `-- name: UpdateFinanceEntry :one
 UPDATE finance_entries
 SET kind = $3, amount = $4, day = $5, envelope_id = $6, note = $7
 WHERE id = $1 AND user_id = $2
-RETURNING id, user_id, kind, amount, day, envelope_id, note, created_at
+RETURNING id, user_id, kind, amount, day, envelope_id, note, created_at, client_id
 `
 
 type UpdateFinanceEntryParams struct {
@@ -1189,6 +1318,7 @@ func (q *Queries) UpdateFinanceEntry(ctx context.Context, arg UpdateFinanceEntry
 		&i.EnvelopeID,
 		&i.Note,
 		&i.CreatedAt,
+		&i.ClientID,
 	)
 	return i, err
 }
@@ -1197,7 +1327,7 @@ const updateFinanceEnvelope = `-- name: UpdateFinanceEnvelope :one
 UPDATE finance_envelopes
 SET name = $3, position = $4, category = $5, share_percent = $6, share_amount = $7
 WHERE id = $1 AND user_id = $2 AND archived_at IS NULL
-RETURNING id, user_id, name, position, archived_at, created_at, category, share_percent, share_amount
+RETURNING id, user_id, name, position, archived_at, created_at, category, share_percent, share_amount, client_id
 `
 
 type UpdateFinanceEnvelopeParams struct {
@@ -1233,6 +1363,7 @@ func (q *Queries) UpdateFinanceEnvelope(ctx context.Context, arg UpdateFinanceEn
 		&i.Category,
 		&i.SharePercent,
 		&i.ShareAmount,
+		&i.ClientID,
 	)
 	return i, err
 }

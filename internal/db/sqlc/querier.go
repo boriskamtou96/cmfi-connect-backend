@@ -189,6 +189,10 @@ type Querier interface {
 	CreateTeachingSpeaker(ctx context.Context, arg CreateTeachingSpeakerParams) (TeachingSpeaker, error)
 	CreateUserAuthority(ctx context.Context, arg CreateUserAuthorityParams) (Authority, error)
 	CreateUserIdentity(ctx context.Context, arg CreateUserIdentityParams) error
+	// The debt already made for this id of the phone (a creation sent again).
+	DebtByClientID(ctx context.Context, arg DebtByClientIDParams) (Debt, error)
+	// The repayment already made for this id of the phone (a creation sent again).
+	DebtPaymentByClientID(ctx context.Context, arg DebtPaymentByClientIDParams) (DebtPayment, error)
 	// The debts at the end of a month: what is left, what was repaid in it, how
 	// many are still open and how many settled.
 	DebtTotals(ctx context.Context, arg DebtTotalsParams) (DebtTotalsRow, error)
@@ -255,6 +259,10 @@ type Querier interface {
 	FailPayment(ctx context.Context, arg FailPaymentParams) (int64, error)
 	FailPaymentRefund(ctx context.Context, arg FailPaymentRefundParams) (int64, error)
 	FailPayout(ctx context.Context, arg FailPayoutParams) (Payout, error)
+	// The entry already made for this id of the phone (a creation sent again).
+	FinanceEntryByClientID(ctx context.Context, arg FinanceEntryByClientIDParams) (FinanceEntry, error)
+	// The envelope already made for this id of the phone (a creation sent again).
+	FinanceEnvelopeByClientID(ctx context.Context, arg FinanceEnvelopeByClientIDParams) (FinanceEnvelope, error)
 	// The month's sums by kind, and what the tithe carried over and the savings
 	// need: the incomes before the month, and up to its end.
 	FinanceTotals(ctx context.Context, arg FinanceTotalsParams) (FinanceTotalsRow, error)
