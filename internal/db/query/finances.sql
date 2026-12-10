@@ -37,12 +37,16 @@ SELECT * FROM finance_envelopes WHERE id = $1 AND user_id = $2;
 
 -- name: CreateFinanceEnvelope :one
 -- A new envelope comes last.
-INSERT INTO finance_envelopes (user_id, name, position, category, share_percent, share_amount)
+INSERT INTO finance_envelopes (user_id, name, position, category, share_percent, share_amount, client_id)
 VALUES (@user_id::bigint, @name::text,
         COALESCE((SELECT MAX(position) + 1 FROM finance_envelopes
                   WHERE user_id = @user_id::bigint AND archived_at IS NULL), 0),
-        sqlc.narg(category), sqlc.narg(share_percent), sqlc.narg(share_amount))
+        sqlc.narg(category), sqlc.narg(share_percent), sqlc.narg(share_amount), sqlc.narg(client_id))
 RETURNING *;
+
+-- name: FinanceEnvelopeByClientID :one
+-- The envelope already made for this id of the phone (a creation sent again).
+SELECT * FROM finance_envelopes WHERE user_id = @user_id::bigint AND client_id = @client_id::uuid;
 
 -- name: UpdateFinanceEnvelope :one
 -- Run it in UpdateFinanceEnvelopeTx: a share that changes leaves the past
@@ -213,9 +217,13 @@ ORDER BY e.position, e.id;
 SELECT * FROM finance_entries WHERE id = $1 AND user_id = $2;
 
 -- name: CreateFinanceEntry :one
-INSERT INTO finance_entries (user_id, kind, amount, day, envelope_id, note)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO finance_entries (user_id, kind, amount, day, envelope_id, note, client_id)
+VALUES ($1, $2, $3, $4, $5, $6, sqlc.narg(client_id))
 RETURNING *;
+
+-- name: FinanceEntryByClientID :one
+-- The entry already made for this id of the phone (a creation sent again).
+SELECT * FROM finance_entries WHERE user_id = @user_id::bigint AND client_id = @client_id::uuid;
 
 -- name: UpdateFinanceEntry :one
 UPDATE finance_entries
@@ -273,9 +281,13 @@ WHERE d.user_id = $1
 ORDER BY p.paid_on DESC, p.id DESC;
 
 -- name: CreateDebt :one
-INSERT INTO debts (user_id, creditor, amount, started_on, due_on, note)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO debts (user_id, creditor, amount, started_on, due_on, note, client_id)
+VALUES ($1, $2, $3, $4, $5, $6, sqlc.narg(client_id))
 RETURNING *;
+
+-- name: DebtByClientID :one
+-- The debt already made for this id of the phone (a creation sent again).
+SELECT * FROM debts WHERE user_id = @user_id::bigint AND client_id = @client_id::uuid;
 
 -- name: UpdateDebt :one
 UPDATE debts
@@ -296,12 +308,18 @@ FOR UPDATE;
 -- A repayment, only when it doesn't exceed what is left (no row otherwise).
 -- Run it after LockDebt, in the same transaction (AddDebtPaymentTx): alone,
 -- its sum would miss a repayment committed while it waited.
-INSERT INTO debt_payments (debt_id, amount, paid_on)
-SELECT d.id, @amount::bigint, @paid_on::date
+INSERT INTO debt_payments (debt_id, amount, paid_on, client_id)
+SELECT d.id, @amount::bigint, @paid_on::date, sqlc.narg(client_id)::uuid
 FROM debts d
 WHERE d.id = @debt_id::bigint AND d.user_id = @user_id::bigint
   AND d.amount - COALESCE((SELECT SUM(p.amount) FROM debt_payments p WHERE p.debt_id = d.id), 0) >= @amount::bigint
 RETURNING *;
+
+-- name: DebtPaymentByClientID :one
+-- The repayment already made for this id of the phone (a creation sent again).
+SELECT p.* FROM debt_payments p
+JOIN debts d ON d.id = p.debt_id
+WHERE p.debt_id = @debt_id::bigint AND d.user_id = @user_id::bigint AND p.client_id = @client_id::uuid;
 
 -- name: DeleteDebtPayment :execrows
 DELETE FROM debt_payments p

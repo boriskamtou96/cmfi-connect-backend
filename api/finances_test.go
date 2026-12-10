@@ -7,6 +7,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 )
 
@@ -437,4 +438,71 @@ func TestReadingAMonthForOthersWritesNoBudget(t *testing.T) {
 	budget("2027-01", 60000)
 	require.Equal(t, int64(60000), financeMonth(t, router, grace, "2027-03").Envelopes[0].Planned)
 	require.Equal(t, int64(60000), financeMonth(t, router, grace, "2027-04").Envelopes[0].Planned)
+}
+
+// The app sends its offline queue again when an answer was lost: a creation
+// with the same client_id gives back what was made the first time.
+func TestACreationSentAgainIsMadeOnce(t *testing.T) {
+	router := newTestRouter(t)
+	m := registerMember(t, router, nil)
+	signFinances(t, router, m, "XAF")
+
+	entryID := uuid.New()
+	entry := map[string]any{"kind": "income", "amount": 150000, "day": "2026-12-10", "client_id": entryID}
+	first := addEntry(t, router, m, entry)
+	again := addEntry(t, router, m, entry)
+	require.Equal(t, first.ID, again.ID)
+	// without a client_id, the same money twice is two entries
+	other := addEntry(t, router, m, map[string]any{"kind": "income", "amount": 150000, "day": "2026-12-10"})
+	require.NotEqual(t, first.ID, other.ID)
+	require.Len(t, financeMonth(t, router, m, "2026-12").Entries, 2)
+
+	envelope := map[string]any{"name": "Loyer", "client_id": uuid.New()}
+	madeEnvelope := send(t, router, http.MethodPost, m.Token, "/v1/finances/envelopes", envelope)
+	require.Equal(t, http.StatusCreated, madeEnvelope.Code, madeEnvelope.Body.String())
+	envelopeAgain := send(t, router, http.MethodPost, m.Token, "/v1/finances/envelopes", envelope)
+	require.Equal(t, http.StatusCreated, envelopeAgain.Code, envelopeAgain.Body.String())
+	require.Equal(t, decode[financeEnvelopeResponse](t, madeEnvelope).ID, decode[financeEnvelopeResponse](t, envelopeAgain).ID)
+
+	debt := map[string]any{"creditor": "Boutique", "amount": 10000, "started_on": "2026-06-01", "client_id": uuid.New()}
+	madeDebt := send(t, router, http.MethodPost, m.Token, "/v1/finances/debts", debt)
+	require.Equal(t, http.StatusCreated, madeDebt.Code, madeDebt.Body.String())
+	debtID := decode[debtResponse](t, madeDebt).ID
+	payment := map[string]any{"amount": 10000, "paid_on": "2026-12-01", "client_id": uuid.New()}
+	paymentPath := fmt.Sprintf("/v1/finances/debts/%d/payments", debtID)
+	paid := send(t, router, http.MethodPost, m.Token, paymentPath, payment)
+	require.Equal(t, http.StatusCreated, paid.Code, paid.Body.String())
+	// the whole debt is repaid: sent again, it is not "too large"
+	paidAgain := send(t, router, http.MethodPost, m.Token, paymentPath, payment)
+	require.Equal(t, http.StatusCreated, paidAgain.Code, paidAgain.Body.String())
+	require.Len(t, decode[debtResponse](t, paidAgain).Payments, 1)
+	debtAgain := send(t, router, http.MethodPost, m.Token, "/v1/finances/debts", debt)
+	require.Equal(t, http.StatusCreated, debtAgain.Code, debtAgain.Body.String())
+	require.Equal(t, debtID, decode[debtResponse](t, debtAgain).ID)
+	require.True(t, decode[debtResponse](t, debtAgain).Closed, "read whole, with its repayment")
+	require.Len(t, listDebts(t, router, m), 1)
+
+	// another member's id is theirs: the same client_id makes a new entry
+	n := registerMember(t, router, nil)
+	signFinances(t, router, n, "XAF")
+	require.NotEqual(t, first.ID, addEntry(t, router, n, entry).ID)
+}
+
+// Two sends of the same creation at once still make one row.
+func TestTheSameCreationTwiceAtOnceIsMadeOnce(t *testing.T) {
+	router := newTestRouter(t)
+	m := registerMember(t, router, nil)
+	signFinances(t, router, m, "XAF")
+	entry := map[string]any{"kind": "income", "amount": 5000, "day": "2026-12-10", "client_id": uuid.New()}
+
+	var wg sync.WaitGroup
+	ids := make([]int64, 4)
+	for i := range ids {
+		wg.Go(func() { ids[i] = addEntry(t, router, m, entry).ID })
+	}
+	wg.Wait()
+	for _, id := range ids {
+		require.Equal(t, ids[0], id)
+	}
+	require.Len(t, financeMonth(t, router, m, "2026-12").Entries, 1)
 }

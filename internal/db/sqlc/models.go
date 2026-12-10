@@ -83,22 +83,24 @@ type DailyReport struct {
 }
 
 type Debt struct {
-	ID        int64        `json:"id"`
-	UserID    int64        `json:"user_id"`
-	Creditor  string       `json:"creditor"`
-	Amount    int64        `json:"amount"`
-	StartedOn time.Time    `json:"started_on"`
-	DueOn     sql.NullTime `json:"due_on"`
-	Note      string       `json:"note"`
-	CreatedAt time.Time    `json:"created_at"`
+	ID        int64         `json:"id"`
+	UserID    int64         `json:"user_id"`
+	Creditor  string        `json:"creditor"`
+	Amount    int64         `json:"amount"`
+	StartedOn time.Time     `json:"started_on"`
+	DueOn     sql.NullTime  `json:"due_on"`
+	Note      string        `json:"note"`
+	CreatedAt time.Time     `json:"created_at"`
+	ClientID  uuid.NullUUID `json:"client_id"`
 }
 
 type DebtPayment struct {
-	ID        int64     `json:"id"`
-	DebtID    int64     `json:"debt_id"`
-	Amount    int64     `json:"amount"`
-	PaidOn    time.Time `json:"paid_on"`
-	CreatedAt time.Time `json:"created_at"`
+	ID        int64         `json:"id"`
+	DebtID    int64         `json:"debt_id"`
+	Amount    int64         `json:"amount"`
+	PaidOn    time.Time     `json:"paid_on"`
+	CreatedAt time.Time     `json:"created_at"`
+	ClientID  uuid.NullUUID `json:"client_id"`
 }
 
 type Device struct {
@@ -270,6 +272,7 @@ type FinanceEntry struct {
 	EnvelopeID sql.NullInt64 `json:"envelope_id"`
 	Note       string        `json:"note"`
 	CreatedAt  time.Time     `json:"created_at"`
+	ClientID   uuid.NullUUID `json:"client_id"`
 }
 
 type FinanceEnvelope struct {
@@ -282,6 +285,7 @@ type FinanceEnvelope struct {
 	Category     sql.NullString `json:"category"`
 	SharePercent sql.NullInt16  `json:"share_percent"`
 	ShareAmount  sql.NullInt64  `json:"share_amount"`
+	ClientID     uuid.NullUUID  `json:"client_id"`
 }
 
 type FinanceProfile struct {
