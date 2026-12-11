@@ -96,6 +96,7 @@ func (q *Queries) DeleteHymnsNotIn(ctx context.Context, arg DeleteHymnsNotInPara
 
 const getHymn = `-- name: GetHymn :one
 SELECT h.number, h.title, h.author, h.parts, h.audio_seconds,
+       h.audio_credit, h.audio_credit_url,
        COALESCE(m.key, '')::text AS audio_key,
        COALESCE(m.size_bytes, 0)::bigint AS audio_size
 FROM hymns h
@@ -110,13 +111,15 @@ type GetHymnParams struct {
 }
 
 type GetHymnRow struct {
-	Number       int32           `json:"number"`
-	Title        string          `json:"title"`
-	Author       string          `json:"author"`
-	Parts        json.RawMessage `json:"parts"`
-	AudioSeconds int32           `json:"audio_seconds"`
-	AudioKey     string          `json:"audio_key"`
-	AudioSize    int64           `json:"audio_size"`
+	Number         int32           `json:"number"`
+	Title          string          `json:"title"`
+	Author         string          `json:"author"`
+	Parts          json.RawMessage `json:"parts"`
+	AudioSeconds   int32           `json:"audio_seconds"`
+	AudioCredit    string          `json:"audio_credit"`
+	AudioCreditUrl string          `json:"audio_credit_url"`
+	AudioKey       string          `json:"audio_key"`
+	AudioSize      int64           `json:"audio_size"`
 }
 
 func (q *Queries) GetHymn(ctx context.Context, arg GetHymnParams) (GetHymnRow, error) {
@@ -128,6 +131,8 @@ func (q *Queries) GetHymn(ctx context.Context, arg GetHymnParams) (GetHymnRow, e
 		&i.Author,
 		&i.Parts,
 		&i.AudioSeconds,
+		&i.AudioCredit,
+		&i.AudioCreditUrl,
 		&i.AudioKey,
 		&i.AudioSize,
 	)
@@ -175,6 +180,7 @@ func (q *Queries) GetHymnBookByCode(ctx context.Context, code string) (HymnBook,
 
 const listBookHymns = `-- name: ListBookHymns :many
 SELECT h.number, h.title, h.author, h.parts, h.audio_seconds,
+       h.audio_credit, h.audio_credit_url,
        COALESCE(m.key, '')::text AS audio_key,
        COALESCE(m.size_bytes, 0)::bigint AS audio_size
 FROM hymns h
@@ -184,13 +190,15 @@ ORDER BY h.number
 `
 
 type ListBookHymnsRow struct {
-	Number       int32           `json:"number"`
-	Title        string          `json:"title"`
-	Author       string          `json:"author"`
-	Parts        json.RawMessage `json:"parts"`
-	AudioSeconds int32           `json:"audio_seconds"`
-	AudioKey     string          `json:"audio_key"`
-	AudioSize    int64           `json:"audio_size"`
+	Number         int32           `json:"number"`
+	Title          string          `json:"title"`
+	Author         string          `json:"author"`
+	Parts          json.RawMessage `json:"parts"`
+	AudioSeconds   int32           `json:"audio_seconds"`
+	AudioCredit    string          `json:"audio_credit"`
+	AudioCreditUrl string          `json:"audio_credit_url"`
+	AudioKey       string          `json:"audio_key"`
+	AudioSize      int64           `json:"audio_size"`
 }
 
 // With its recording, if any: audio_key is empty without one.
@@ -209,6 +217,8 @@ func (q *Queries) ListBookHymns(ctx context.Context, bookID int64) ([]ListBookHy
 			&i.Author,
 			&i.Parts,
 			&i.AudioSeconds,
+			&i.AudioCredit,
+			&i.AudioCreditUrl,
 			&i.AudioKey,
 			&i.AudioSize,
 		); err != nil {
@@ -306,26 +316,33 @@ func (q *Queries) ListHymnNumbers(ctx context.Context, bookID int64) ([]int32, e
 const setHymnAudio = `-- name: SetHymnAudio :execrows
 UPDATE hymns
 SET audio_id = $1,
-    audio_seconds = $2
-WHERE book_id = $3
-  AND number = $4
-  AND (audio_id IS DISTINCT FROM $1 OR audio_seconds <> $2)
+    audio_seconds = $2,
+    audio_credit = $3,
+    audio_credit_url = $4
+WHERE book_id = $5
+  AND number = $6
+  AND (audio_id IS DISTINCT FROM $1 OR audio_seconds <> $2
+       OR audio_credit <> $3 OR audio_credit_url <> $4)
 `
 
 type SetHymnAudioParams struct {
-	AudioID      sql.NullInt64 `json:"audio_id"`
-	AudioSeconds int32         `json:"audio_seconds"`
-	BookID       int64         `json:"book_id"`
-	Number       int32         `json:"number"`
+	AudioID        sql.NullInt64 `json:"audio_id"`
+	AudioSeconds   int32         `json:"audio_seconds"`
+	AudioCredit    string        `json:"audio_credit"`
+	AudioCreditUrl string        `json:"audio_credit_url"`
+	BookID         int64         `json:"book_id"`
+	Number         int32         `json:"number"`
 }
 
-// Gives a hymn its recording, or takes it away (null). 1 row when it changed,
+// Gives a hymn its recording and its credit, or takes them away (null, ”). 1 row when it changed,
 // 0 when it already had it or the hymn is not in the book: the caller then
 // gives the book a new version (TouchHymnBook) only when needed.
 func (q *Queries) SetHymnAudio(ctx context.Context, arg SetHymnAudioParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, setHymnAudio,
 		arg.AudioID,
 		arg.AudioSeconds,
+		arg.AudioCredit,
+		arg.AudioCreditUrl,
 		arg.BookID,
 		arg.Number,
 	)

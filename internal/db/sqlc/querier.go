@@ -674,7 +674,7 @@ type Querier interface {
 	SetGameLessonPosition(ctx context.Context, arg SetGameLessonPositionParams) error
 	SetGameLevelPosition(ctx context.Context, arg SetGameLevelPositionParams) error
 	SetGameQuestionPosition(ctx context.Context, arg SetGameQuestionPositionParams) error
-	// Gives a hymn its recording, or takes it away (null). 1 row when it changed,
+	// Gives a hymn its recording and its credit, or takes them away (null, ''). 1 row when it changed,
 	// 0 when it already had it or the hymn is not in the book: the caller then
 	// gives the book a new version (TouchHymnBook) only when needed.
 	SetHymnAudio(ctx context.Context, arg SetHymnAudioParams) (int64, error)

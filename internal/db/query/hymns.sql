@@ -60,6 +60,7 @@ WHERE book_id = sqlc.arg(book_id)
 -- name: ListBookHymns :many
 -- With its recording, if any: audio_key is empty without one.
 SELECT h.number, h.title, h.author, h.parts, h.audio_seconds,
+       h.audio_credit, h.audio_credit_url,
        COALESCE(m.key, '')::text AS audio_key,
        COALESCE(m.size_bytes, 0)::bigint AS audio_size
 FROM hymns h
@@ -69,6 +70,7 @@ ORDER BY h.number;
 
 -- name: GetHymn :one
 SELECT h.number, h.title, h.author, h.parts, h.audio_seconds,
+       h.audio_credit, h.audio_credit_url,
        COALESCE(m.key, '')::text AS audio_key,
        COALESCE(m.size_bytes, 0)::bigint AS audio_size
 FROM hymns h
@@ -77,15 +79,18 @@ WHERE h.book_id = $1 AND h.number = $2
 LIMIT 1;
 
 -- name: SetHymnAudio :execrows
--- Gives a hymn its recording, or takes it away (null). 1 row when it changed,
+-- Gives a hymn its recording and its credit, or takes them away (null, ''). 1 row when it changed,
 -- 0 when it already had it or the hymn is not in the book: the caller then
 -- gives the book a new version (TouchHymnBook) only when needed.
 UPDATE hymns
 SET audio_id = sqlc.narg(audio_id),
-    audio_seconds = sqlc.arg(audio_seconds)
+    audio_seconds = sqlc.arg(audio_seconds),
+    audio_credit = sqlc.arg(audio_credit),
+    audio_credit_url = sqlc.arg(audio_credit_url)
 WHERE book_id = sqlc.arg(book_id)
   AND number = sqlc.arg(number)
-  AND (audio_id IS DISTINCT FROM sqlc.narg(audio_id) OR audio_seconds <> sqlc.arg(audio_seconds));
+  AND (audio_id IS DISTINCT FROM sqlc.narg(audio_id) OR audio_seconds <> sqlc.arg(audio_seconds)
+       OR audio_credit <> sqlc.arg(audio_credit) OR audio_credit_url <> sqlc.arg(audio_credit_url));
 
 -- name: GetHymnAudioID :one
 -- The recording of a hymn (NULL without one); no row when the hymn is not in the book.
