@@ -43,7 +43,7 @@ WHERE note IS NOT NULL AND user_id NOT IN (SELECT id FROM kept);
 
 UPDATE report_sendings SET reply = '' WHERE reply <> '';
 UPDATE prayer_people SET name = 'Personne ' || id, note = '';
-UPDATE importunities SET title = 'Sujet ' || id, description = '';
+UPDATE importunities SET title = 'Sujet ' || id, description = '', share_code = NULL;
 UPDATE payments SET phone_number = '+0000000000';
 UPDATE payouts SET phone_number = '+0000000000', holder = 'Bénéficiaire';
 
