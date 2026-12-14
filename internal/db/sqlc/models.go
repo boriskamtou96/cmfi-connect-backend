@@ -387,16 +387,18 @@ type GameQuestionStat struct {
 }
 
 type Hymn struct {
-	ID           int64           `json:"id"`
-	BookID       int64           `json:"book_id"`
-	Number       int32           `json:"number"`
-	Title        string          `json:"title"`
-	Author       string          `json:"author"`
-	Parts        json.RawMessage `json:"parts"`
-	CreatedAt    time.Time       `json:"created_at"`
-	UpdatedAt    time.Time       `json:"updated_at"`
-	AudioID      sql.NullInt64   `json:"audio_id"`
-	AudioSeconds int32           `json:"audio_seconds"`
+	ID             int64           `json:"id"`
+	BookID         int64           `json:"book_id"`
+	Number         int32           `json:"number"`
+	Title          string          `json:"title"`
+	Author         string          `json:"author"`
+	Parts          json.RawMessage `json:"parts"`
+	CreatedAt      time.Time       `json:"created_at"`
+	UpdatedAt      time.Time       `json:"updated_at"`
+	AudioID        sql.NullInt64   `json:"audio_id"`
+	AudioSeconds   int32           `json:"audio_seconds"`
+	AudioCredit    string          `json:"audio_credit"`
+	AudioCreditUrl string          `json:"audio_credit_url"`
 }
 
 type HymnBook struct {
@@ -410,16 +412,17 @@ type HymnBook struct {
 }
 
 type Importunity struct {
-	ID          int64         `json:"id"`
-	OwnerID     int64         `json:"owner_id"`
-	Title       string        `json:"title"`
-	Description string        `json:"description"`
-	Goal        sql.NullInt64 `json:"goal"`
-	Total       int64         `json:"total"`
-	ReachedAt   sql.NullTime  `json:"reached_at"`
-	Status      string        `json:"status"`
-	CreatedAt   time.Time     `json:"created_at"`
-	UpdatedAt   time.Time     `json:"updated_at"`
+	ID          int64          `json:"id"`
+	OwnerID     int64          `json:"owner_id"`
+	Title       string         `json:"title"`
+	Description string         `json:"description"`
+	Goal        sql.NullInt64  `json:"goal"`
+	Total       int64          `json:"total"`
+	ReachedAt   sql.NullTime   `json:"reached_at"`
+	Status      string         `json:"status"`
+	CreatedAt   time.Time      `json:"created_at"`
+	UpdatedAt   time.Time      `json:"updated_at"`
+	ShareCode   sql.NullString `json:"share_code"`
 }
 
 type ImportunityMember struct {

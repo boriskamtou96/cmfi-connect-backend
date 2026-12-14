@@ -152,6 +152,8 @@ func TestGetHymnBookGivesTheRecordings(t *testing.T) {
 	t.Cleanup(func() { _, _ = testStore.DeleteMedia(ctx, audio.ID) })
 	_, err = testStore.SetHymnAudio(ctx, db.SetHymnAudioParams{
 		AudioID: sql.NullInt64{Int64: audio.ID, Valid: true}, AudioSeconds: 319, BookID: book.ID, Number: 1,
+		AudioCredit:    "Richard M. S. Irwin, Hymns Without Words — CC BY-SA 4.0",
+		AudioCreditUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
 	})
 	require.NoError(t, err)
 
@@ -159,8 +161,11 @@ func TestGetHymnBookGivesTheRecordings(t *testing.T) {
 	require.Equal(t, http.StatusOK, response.Code)
 	var body bookBody
 	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &body))
-	require.Equal(t, &hymnAudioResponse{URL: mediaURL(audio.Key), DurationSeconds: 319, SizeBytes: 3_800_000},
-		body.Content.Hymns[0].Audio)
+	require.Equal(t, &hymnAudioResponse{
+		URL: mediaURL(audio.Key), DurationSeconds: 319, SizeBytes: 3_800_000,
+		Credit:    "Richard M. S. Irwin, Hymns Without Words — CC BY-SA 4.0",
+		CreditURL: "https://creativecommons.org/licenses/by-sa/4.0/",
+	}, body.Content.Hymns[0].Audio)
 	// a hymn without a recording has no "audio" at all
 	require.Nil(t, body.Content.Hymns[1].Audio)
 	require.NotContains(t, strings.SplitN(response.Body.String(), `"number":2`, 2)[1], `"audio"`)
@@ -168,6 +173,12 @@ func TestGetHymnBookGivesTheRecordings(t *testing.T) {
 	one := get(t, router, token, "/v1/hymns/books/"+file.Book.Code+"/1", nil)
 	require.Equal(t, http.StatusOK, one.Code)
 	require.Contains(t, one.Body.String(), `"duration_seconds":319`)
+	require.Contains(t, one.Body.String(), `"credit_url":"https://creativecommons.org/licenses/by-sa/4.0/"`)
+
+	// a recording without a credit has neither "credit" nor "credit_url"
+	plain, err := json.Marshal(newHymnAudioResponse(audio.Key, 319, 3_800_000, "", ""))
+	require.NoError(t, err)
+	require.NotContains(t, string(plain), `"credit`)
 }
 
 func TestHymnsNeedAToken(t *testing.T) {

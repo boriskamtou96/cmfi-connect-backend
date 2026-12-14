@@ -7,6 +7,11 @@
 //	go run ./cmd/import-hymn-audio -book chants-edification-1 -replace dir/   // also the ones that have one
 //	go run ./cmd/import-hymn-audio -book chants-edification-1 -dry-run dir/   // only check the files
 //	go run ./cmd/import-hymn-audio -book chants-edification-1 -remove 3       // takes the recording of hymn 3 away
+//	go run ./cmd/import-hymn-audio -book christ-the-victor -credits credits.tsv dir/
+//
+// credits.tsv gives the credit a licence asks for (CC BY): one line per hymn,
+// "number<TAB>text<TAB>link", shown as it is under the hymn. The recordings
+// without a line have no credit.
 //
 // The files are sent as they are: encode them for music first (AAC stereo,
 // the index at the start so the phones play while downloading), e.g.
@@ -41,6 +46,13 @@ type recording struct {
 	data    []byte
 	info    media.Info
 	seconds int32
+	credit  credit
+}
+
+// credit is who to credit for a recording, and the page a tap opens.
+type credit struct {
+	text string
+	url  string
 }
 
 func main() {
@@ -48,14 +60,15 @@ func main() {
 	replace := flag.Bool("replace", false, "also replace the recordings the hymns already have")
 	dryRun := flag.Bool("dry-run", false, "check the files without writing anything")
 	remove := flag.Int("remove", 0, "take the recording of this hymn away, instead of importing")
+	creditsFile := flag.String("credits", "", "a TSV file: number, credit, link (for the CC BY recordings)")
 	ffprobe := flag.String("ffprobe", "ffprobe", "the ffprobe program, to read how long each file lasts")
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "usage: import-hymn-audio -book code [-replace] [-dry-run] folder")
+		fmt.Fprintln(os.Stderr, "usage: import-hymn-audio -book code [-replace] [-dry-run] [-credits file.tsv] folder")
 		fmt.Fprintln(os.Stderr, "       import-hymn-audio -book code -remove number")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
-	if *code == "" || (*remove == 0 && flag.NArg() != 1) || (*remove != 0 && flag.NArg() != 0) {
+	if *code == "" || (*remove == 0 && flag.NArg() != 1) || (*remove != 0 && (flag.NArg() != 0 || *creditsFile != "")) {
 		flag.Usage()
 		os.Exit(2)
 	}
@@ -67,9 +80,17 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
+		if *creditsFile != "" {
+			if err := giveCredits(recordings, *creditsFile); err != nil {
+				log.Fatal(err)
+			}
+		}
 		for _, r := range recordings {
 			fmt.Printf("%d: %s, %s, %d:%02d, %.1f MB\n", r.number, filepath.Base(r.path), r.info.ContentType,
 				r.seconds/60, r.seconds%60, float64(len(r.data))/(1<<20))
+			if r.credit.text != "" {
+				fmt.Printf("   credit: %s (%s)\n", r.credit.text, r.credit.url)
+			}
 		}
 		if *dryRun {
 			fmt.Println("dry run: nothing written")
@@ -139,10 +160,12 @@ func main() {
 			log.Fatalf("%d: %v", r.number, err)
 		}
 		rows, err := store.SetHymnAudio(ctx, dbs.SetHymnAudioParams{
-			AudioID:      sql.NullInt64{Int64: row.ID, Valid: true},
-			AudioSeconds: r.seconds,
-			BookID:       book.ID,
-			Number:       r.number,
+			AudioID:        sql.NullInt64{Int64: row.ID, Valid: true},
+			AudioSeconds:   r.seconds,
+			AudioCredit:    r.credit.text,
+			AudioCreditUrl: r.credit.url,
+			BookID:         book.ID,
+			Number:         r.number,
 		})
 		if err != nil {
 			log.Fatalf("%d: %v", r.number, err)
@@ -229,4 +252,49 @@ func duration(ffprobe, path string) (int32, error) {
 		return 0, fmt.Errorf("ffprobe: no duration in %q", strings.TrimSpace(string(out)))
 	}
 	return int32(math.Round(seconds)), nil
+}
+
+// giveCredits reads [path], "number<TAB>text<TAB>link" per line (blank lines
+// and lines starting with # left out), and gives each recording its credit.
+// A line for a hymn without a file in the folder is an error, like a credit
+// without a text, or a link that is not a web address.
+func giveCredits(recordings []recording, path string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	byNumber := map[int32]*recording{}
+	for i := range recordings {
+		byNumber[recordings[i].number] = &recordings[i]
+	}
+	for i, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimRight(line, "\r")
+		if strings.TrimSpace(line) == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		fields := strings.Split(line, "\t")
+		if len(fields) < 2 || len(fields) > 3 {
+			return fmt.Errorf("%s:%d: number<TAB>credit<TAB>link", path, i+1)
+		}
+		number, err := strconv.ParseInt(strings.TrimSpace(fields[0]), 10, 32)
+		if err != nil {
+			return fmt.Errorf("%s:%d: %q is not a hymn number", path, i+1, fields[0])
+		}
+		r, ok := byNumber[int32(number)]
+		if !ok {
+			return fmt.Errorf("%s:%d: no recording for hymn %d in the folder", path, i+1, number)
+		}
+		c := credit{text: strings.TrimSpace(fields[1])}
+		if len(fields) == 3 {
+			c.url = strings.TrimSpace(fields[2])
+		}
+		if c.text == "" {
+			return fmt.Errorf("%s:%d: the credit of hymn %d is empty", path, i+1, number)
+		}
+		if c.url != "" && !strings.HasPrefix(c.url, "https://") && !strings.HasPrefix(c.url, "http://") {
+			return fmt.Errorf("%s:%d: %q is not a web address", path, i+1, c.url)
+		}
+		r.credit = c
+	}
+	return nil
 }

@@ -513,6 +513,8 @@ func (s *Server) SetupRouter() *gin.Engine {
 			prayer.GET("/importunities", s.listImportunities)
 			prayer.POST("/importunities", s.createImportunity)
 			prayer.GET("/importunities/family", s.getFamily)
+			prayer.GET("/importunities/link/:code", s.previewImportunityLink)
+			prayer.POST("/importunities/link/:code/join", s.joinImportunityLink)
 			prayer.GET("/importunities/:id", s.getImportunity)
 			prayer.PUT("/importunities/:id", s.updateImportunity)
 			prayer.DELETE("/importunities/:id", s.deleteImportunity)
@@ -520,6 +522,8 @@ func (s *Server) SetupRouter() *gin.Engine {
 			prayer.POST("/importunities/:id/invitations", s.inviteToImportunity)
 			prayer.PUT("/importunities/:id/answer", s.answerImportunity)
 			prayer.DELETE("/importunities/:id/membership", s.leaveImportunity)
+			prayer.POST("/importunities/:id/link", s.shareImportunity)
+			prayer.DELETE("/importunities/:id/link", s.resetImportunityLink)
 		}
 
 		// our ministry: the nations where it is present

@@ -40,14 +40,19 @@ type hymnAudioResponse struct {
 	URL             string `json:"url"`
 	DurationSeconds int32  `json:"duration_seconds"`
 	SizeBytes       int64  `json:"size_bytes"`
+	// Who to credit, when the licence asks for it (CC BY): shown as it is,
+	// [CreditURL] opened on a tap.
+	Credit    string `json:"credit,omitempty"`
+	CreditURL string `json:"credit_url,omitempty"`
 }
 
 // newHymnAudioResponse is nil for a hymn without a recording.
-func newHymnAudioResponse(key string, seconds int32, size int64) *hymnAudioResponse {
+func newHymnAudioResponse(key string, seconds int32, size int64, credit, creditURL string) *hymnAudioResponse {
 	if key == "" {
 		return nil
 	}
-	return &hymnAudioResponse{URL: mediaURL(key), DurationSeconds: seconds, SizeBytes: size}
+	return &hymnAudioResponse{URL: mediaURL(key), DurationSeconds: seconds, SizeBytes: size,
+		Credit: credit, CreditURL: creditURL}
 }
 
 type hymnBookContentResponse struct {
@@ -123,7 +128,7 @@ func (s *Server) getHymnBook(c *gin.Context) {
 			internalServerError(c, err)
 			return
 		}
-		hymn.Audio = newHymnAudioResponse(row.AudioKey, row.AudioSeconds, row.AudioSize)
+		hymn.Audio = newHymnAudioResponse(row.AudioKey, row.AudioSeconds, row.AudioSize, row.AudioCredit, row.AudioCreditUrl)
 		content = append(content, hymn)
 	}
 
@@ -177,7 +182,7 @@ func (s *Server) getHymn(c *gin.Context) {
 		internalServerError(c, err)
 		return
 	}
-	hymn.Audio = newHymnAudioResponse(row.AudioKey, row.AudioSeconds, row.AudioSize)
+	hymn.Audio = newHymnAudioResponse(row.AudioKey, row.AudioSeconds, row.AudioSize, row.AudioCredit, row.AudioCreditUrl)
 	apiResponse(c, http.StatusOK, hymn)
 }
 

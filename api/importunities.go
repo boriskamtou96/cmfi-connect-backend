@@ -40,10 +40,13 @@ type importunityResponse struct {
 	MyCount   int64       `json:"my_count"`
 	InvitedBy *memberCard `json:"invited_by"`
 	// how many joined, and how many invitations wait for an answer
-	Participants int32     `json:"participants"`
-	Invited      int32     `json:"invited"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	Participants int32 `json:"participants"`
+	Invited      int32 `json:"invited"`
+	// the member may share the link of the topic (also tells the apps that
+	// this server knows the links)
+	Shareable bool      `json:"shareable"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // importunityDetailResponse adds who prays (their names, not their counts).
@@ -100,6 +103,7 @@ func (s *Server) importunityResponses(c *gin.Context, items []myImportunity, use
 			MyCount:      member.Count,
 			Participants: countOf[importunity.ID].Joined,
 			Invited:      countOf[importunity.ID].Invited,
+			Shareable:    member.Status == "joined" && importunity.Status == "open",
 			CreatedAt:    importunity.CreatedAt,
 			UpdatedAt:    importunity.UpdatedAt,
 		}
