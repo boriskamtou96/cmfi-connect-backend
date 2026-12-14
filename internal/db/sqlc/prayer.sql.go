@@ -37,7 +37,7 @@ SET total = total + $1::bigint,
     END,
     updated_at = now()
 WHERE id = $2
-RETURNING id, owner_id, title, description, goal, total, reached_at, status, created_at, updated_at
+RETURNING id, owner_id, title, description, goal, total, reached_at, status, created_at, updated_at, share_code
 `
 
 type AddImportunityProclamationsParams struct {
@@ -60,6 +60,7 @@ func (q *Queries) AddImportunityProclamations(ctx context.Context, arg AddImport
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ShareCode,
 	)
 	return i, err
 }
@@ -317,7 +318,7 @@ const createImportunity = `-- name: CreateImportunity :one
 
 INSERT INTO importunities (owner_id, title, description, goal)
 VALUES ($1, $2, $3, $4)
-RETURNING id, owner_id, title, description, goal, total, reached_at, status, created_at, updated_at
+RETURNING id, owner_id, title, description, goal, total, reached_at, status, created_at, updated_at, share_code
 `
 
 type CreateImportunityParams struct {
@@ -347,6 +348,7 @@ func (q *Queries) CreateImportunity(ctx context.Context, arg CreateImportunityPa
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ShareCode,
 	)
 	return i, err
 }
@@ -552,7 +554,7 @@ func (q *Queries) DeletePrayerTopicPoints(ctx context.Context, topicID int64) er
 }
 
 const getImportunity = `-- name: GetImportunity :one
-SELECT id, owner_id, title, description, goal, total, reached_at, status, created_at, updated_at
+SELECT id, owner_id, title, description, goal, total, reached_at, status, created_at, updated_at, share_code
 FROM importunities
 WHERE id = $1
 `
@@ -571,6 +573,32 @@ func (q *Queries) GetImportunity(ctx context.Context, id int64) (Importunity, er
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ShareCode,
+	)
+	return i, err
+}
+
+const getImportunityByShareCode = `-- name: GetImportunityByShareCode :one
+SELECT id, owner_id, title, description, goal, total, reached_at, status, created_at, updated_at, share_code
+FROM importunities
+WHERE share_code = $1::text
+`
+
+func (q *Queries) GetImportunityByShareCode(ctx context.Context, code string) (Importunity, error) {
+	row := q.db.QueryRowContext(ctx, getImportunityByShareCode, code)
+	var i Importunity
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerID,
+		&i.Title,
+		&i.Description,
+		&i.Goal,
+		&i.Total,
+		&i.ReachedAt,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ShareCode,
 	)
 	return i, err
 }
@@ -684,6 +712,36 @@ func (q *Queries) InviteToImportunity(ctx context.Context, arg InviteToImportuni
 		return nil, err
 	}
 	return items, nil
+}
+
+const joinImportunity = `-- name: JoinImportunity :one
+INSERT INTO importunity_members (importunity_id, user_id, status, joined_at)
+VALUES ($1, $2, 'joined', now())
+ON CONFLICT (importunity_id, user_id) DO UPDATE
+SET status = 'joined',
+    joined_at = COALESCE(importunity_members.joined_at, now())
+RETURNING importunity_id, user_id, invited_by, status, count, joined_at, created_at
+`
+
+type JoinImportunityParams struct {
+	ImportunityID int64 `json:"importunity_id"`
+	UserID        int64 `json:"user_id"`
+}
+
+// Through the link: a newcomer, or someone invited or who declined.
+func (q *Queries) JoinImportunity(ctx context.Context, arg JoinImportunityParams) (ImportunityMember, error) {
+	row := q.db.QueryRowContext(ctx, joinImportunity, arg.ImportunityID, arg.UserID)
+	var i ImportunityMember
+	err := row.Scan(
+		&i.ImportunityID,
+		&i.UserID,
+		&i.InvitedBy,
+		&i.Status,
+		&i.Count,
+		&i.JoinedAt,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const leaveImportunity = `-- name: LeaveImportunity :execrows
@@ -871,7 +929,7 @@ func (q *Queries) ListImportunityParticipants(ctx context.Context, importunityID
 }
 
 const listMyImportunities = `-- name: ListMyImportunities :many
-SELECT i.id, i.owner_id, i.title, i.description, i.goal, i.total, i.reached_at, i.status, i.created_at, i.updated_at,
+SELECT i.id, i.owner_id, i.title, i.description, i.goal, i.total, i.reached_at, i.status, i.created_at, i.updated_at, i.share_code,
        m.status AS my_status,
        m.count AS my_count,
        m.invited_by AS my_inviter
@@ -883,19 +941,20 @@ ORDER BY (m.status = 'invited') DESC, i.status DESC, i.updated_at DESC
 `
 
 type ListMyImportunitiesRow struct {
-	ID          int64         `json:"id"`
-	OwnerID     int64         `json:"owner_id"`
-	Title       string        `json:"title"`
-	Description string        `json:"description"`
-	Goal        sql.NullInt64 `json:"goal"`
-	Total       int64         `json:"total"`
-	ReachedAt   sql.NullTime  `json:"reached_at"`
-	Status      string        `json:"status"`
-	CreatedAt   time.Time     `json:"created_at"`
-	UpdatedAt   time.Time     `json:"updated_at"`
-	MyStatus    string        `json:"my_status"`
-	MyCount     int64         `json:"my_count"`
-	MyInviter   sql.NullInt64 `json:"my_inviter"`
+	ID          int64          `json:"id"`
+	OwnerID     int64          `json:"owner_id"`
+	Title       string         `json:"title"`
+	Description string         `json:"description"`
+	Goal        sql.NullInt64  `json:"goal"`
+	Total       int64          `json:"total"`
+	ReachedAt   sql.NullTime   `json:"reached_at"`
+	Status      string         `json:"status"`
+	CreatedAt   time.Time      `json:"created_at"`
+	UpdatedAt   time.Time      `json:"updated_at"`
+	ShareCode   sql.NullString `json:"share_code"`
+	MyStatus    string         `json:"my_status"`
+	MyCount     int64          `json:"my_count"`
+	MyInviter   sql.NullInt64  `json:"my_inviter"`
 }
 
 // The topics a member prays for or is invited to: invitations first.
@@ -919,6 +978,7 @@ func (q *Queries) ListMyImportunities(ctx context.Context, userID int64) ([]List
 			&i.Status,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ShareCode,
 			&i.MyStatus,
 			&i.MyCount,
 			&i.MyInviter,
@@ -1148,7 +1208,7 @@ func (q *Queries) ListPrayerTopicPoints(ctx context.Context, topicIds []int64) (
 }
 
 const lockImportunity = `-- name: LockImportunity :one
-SELECT id, owner_id, title, description, goal, total, reached_at, status, created_at, updated_at
+SELECT id, owner_id, title, description, goal, total, reached_at, status, created_at, updated_at, share_code
 FROM importunities
 WHERE id = $1
 FOR UPDATE
@@ -1168,6 +1228,7 @@ func (q *Queries) LockImportunity(ctx context.Context, id int64) (Importunity, e
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ShareCode,
 	)
 	return i, err
 }
@@ -1194,6 +1255,38 @@ func (q *Queries) MarkPrayerPeoplePrayed(ctx context.Context, arg MarkPrayerPeop
 	return result.RowsAffected()
 }
 
+const resetImportunityLink = `-- name: ResetImportunityLink :exec
+UPDATE importunities
+SET share_code = NULL
+WHERE id = $1
+`
+
+// The link already shared stops working.
+func (q *Queries) ResetImportunityLink(ctx context.Context, id int64) error {
+	_, err := q.db.ExecContext(ctx, resetImportunityLink, id)
+	return err
+}
+
+const shareImportunity = `-- name: ShareImportunity :one
+UPDATE importunities
+SET share_code = COALESCE(share_code, $1::text)
+WHERE id = $2
+RETURNING share_code::text AS share_code
+`
+
+type ShareImportunityParams struct {
+	Code string `json:"code"`
+	ID   int64  `json:"id"`
+}
+
+// The code of the link of the topic: the one it has, or [code].
+func (q *Queries) ShareImportunity(ctx context.Context, arg ShareImportunityParams) (string, error) {
+	row := q.db.QueryRowContext(ctx, shareImportunity, arg.Code, arg.ID)
+	var share_code string
+	err := row.Scan(&share_code)
+	return share_code, err
+}
+
 const updateImportunity = `-- name: UpdateImportunity :one
 UPDATE importunities
 SET title = $2,
@@ -1203,7 +1296,7 @@ SET title = $2,
     reached_at = $6,
     updated_at = now()
 WHERE id = $1
-RETURNING id, owner_id, title, description, goal, total, reached_at, status, created_at, updated_at
+RETURNING id, owner_id, title, description, goal, total, reached_at, status, created_at, updated_at, share_code
 `
 
 type UpdateImportunityParams struct {
@@ -1236,6 +1329,7 @@ func (q *Queries) UpdateImportunity(ctx context.Context, arg UpdateImportunityPa
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ShareCode,
 	)
 	return i, err
 }

@@ -315,6 +315,7 @@ type Querier interface {
 	GetHymnAudioID(ctx context.Context, arg GetHymnAudioIDParams) (sql.NullInt64, error)
 	GetHymnBookByCode(ctx context.Context, code string) (HymnBook, error)
 	GetImportunity(ctx context.Context, id int64) (Importunity, error)
+	GetImportunityByShareCode(ctx context.Context, code string) (Importunity, error)
 	GetImportunityMember(ctx context.Context, arg GetImportunityMemberParams) (ImportunityMember, error)
 	GetMinistryPerson(ctx context.Context, id int64) (MinistryPerson, error)
 	GetMyAnnouncement(ctx context.Context, arg GetMyAnnouncementParams) (GetMyAnnouncementRow, error)
@@ -378,6 +379,8 @@ type Querier interface {
 	// invited now (they get a push).
 	InviteToImportunity(ctx context.Context, arg InviteToImportunityParams) ([]int64, error)
 	IsStandardActivityCode(ctx context.Context, code string) (bool, error)
+	// Through the link: a newcomer, or someone invited or who declined.
+	JoinImportunity(ctx context.Context, arg JoinImportunityParams) (ImportunityMember, error)
 	// Their proclamations stay in the total.
 	LeaveImportunity(ctx context.Context, arg LeaveImportunityParams) (int64, error)
 	LinkPaymentsToPayout(ctx context.Context, arg LinkPaymentsToPayoutParams) error
@@ -644,6 +647,8 @@ type Querier interface {
 	// teaching that lists it doesn't change). No row once deleted meanwhile.
 	ReplaceMediaFile(ctx context.Context, arg ReplaceMediaFileParams) (int64, error)
 	ReplyReportSending(ctx context.Context, arg ReplyReportSendingParams) (ReportSending, error)
+	// The link already shared stops working.
+	ResetImportunityLink(ctx context.Context, id int64) error
 	ResolveReport(ctx context.Context, arg ResolveReportParams) (int64, error)
 	// Premium got a new end (renewed, or paid by hand): no request yet for it.
 	RestartPremiumRenewal(ctx context.Context, arg RestartPremiumRenewalParams) error
@@ -693,6 +698,8 @@ type Querier interface {
 	SetUserAvatar(ctx context.Context, arg SetUserAvatarParams) (sql.NullInt64, error)
 	// The completed payment did its work: the registration or the Premium.
 	SettlePayment(ctx context.Context, arg SettlePaymentParams) error
+	// The code of the link of the topic: the one it has, or [code].
+	ShareImportunity(ctx context.Context, arg ShareImportunityParams) (string, error)
 	// Moves by [delta] the nations numbered from [first] to [last] (included):
 	// room for one, or the gap of one gone.
 	ShiftNations(ctx context.Context, arg ShiftNationsParams) error

@@ -412,16 +412,17 @@ type HymnBook struct {
 }
 
 type Importunity struct {
-	ID          int64         `json:"id"`
-	OwnerID     int64         `json:"owner_id"`
-	Title       string        `json:"title"`
-	Description string        `json:"description"`
-	Goal        sql.NullInt64 `json:"goal"`
-	Total       int64         `json:"total"`
-	ReachedAt   sql.NullTime  `json:"reached_at"`
-	Status      string        `json:"status"`
-	CreatedAt   time.Time     `json:"created_at"`
-	UpdatedAt   time.Time     `json:"updated_at"`
+	ID          int64          `json:"id"`
+	OwnerID     int64          `json:"owner_id"`
+	Title       string         `json:"title"`
+	Description string         `json:"description"`
+	Goal        sql.NullInt64  `json:"goal"`
+	Total       int64          `json:"total"`
+	ReachedAt   sql.NullTime   `json:"reached_at"`
+	Status      string         `json:"status"`
+	CreatedAt   time.Time      `json:"created_at"`
+	UpdatedAt   time.Time      `json:"updated_at"`
+	ShareCode   sql.NullString `json:"share_code"`
 }
 
 type ImportunityMember struct {

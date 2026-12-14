@@ -217,6 +217,33 @@ RETURNING *;
 DELETE FROM importunities
 WHERE id = $1;
 
+-- name: ShareImportunity :one
+-- The code of the link of the topic: the one it has, or [code].
+UPDATE importunities
+SET share_code = COALESCE(share_code, @code::text)
+WHERE id = @id
+RETURNING share_code::text AS share_code;
+
+-- name: ResetImportunityLink :exec
+-- The link already shared stops working.
+UPDATE importunities
+SET share_code = NULL
+WHERE id = $1;
+
+-- name: GetImportunityByShareCode :one
+SELECT *
+FROM importunities
+WHERE share_code = @code::text;
+
+-- name: JoinImportunity :one
+-- Through the link: a newcomer, or someone invited or who declined.
+INSERT INTO importunity_members (importunity_id, user_id, status, joined_at)
+VALUES (@importunity_id, @user_id, 'joined', now())
+ON CONFLICT (importunity_id, user_id) DO UPDATE
+SET status = 'joined',
+    joined_at = COALESCE(importunity_members.joined_at, now())
+RETURNING *;
+
 -- name: AddImportunityOwner :exec
 INSERT INTO importunity_members (importunity_id, user_id, status, joined_at)
 VALUES ($1, $2, 'joined', now());
