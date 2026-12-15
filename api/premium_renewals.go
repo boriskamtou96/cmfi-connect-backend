@@ -29,8 +29,10 @@ import (
 const (
 	// the requests for one end of Premium
 	maxRenewalAttempts = 3
-	// a renewal is looked at from this long before the end of Premium
-	renewalLookahead = 36 * time.Hour
+	// a renewal is looked at from this long before the end of Premium: the
+	// first request goes the day before at 10:00 in Yaoundé, up to 38 h
+	// before an end at 23:59; renewalTime decides the exact moment.
+	renewalLookahead = 48 * time.Hour
 )
 
 // renewalZone: the hours of the requests are those of Yaoundé (no summer
