@@ -116,3 +116,9 @@ UPDATE authorities
 SET shares_finances = $3
 WHERE id = $1 AND user_id = $2
 RETURNING *;
+
+-- name: RemoveDisciple :execrows
+-- [linked_user_id] stops accompanying one of their disciples: the link goes,
+-- with the reports sent through it and its reminders (ON DELETE CASCADE).
+DELETE FROM authorities
+WHERE id = @id AND linked_user_id = @member_id::bigint AND status = 'accepted';

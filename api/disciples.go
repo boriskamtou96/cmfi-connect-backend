@@ -151,6 +151,28 @@ func (s *Server) listDisciples(c *gin.Context) {
 	})
 }
 
+// DELETE /v1/disciples/:id: the signed-in member stops accompanying this
+// disciple (an item of GET /v1/disciples). The link goes: the disciple no
+// longer counts them among their authorities, and may ask again.
+func (s *Server) removeDisciple(c *gin.Context) {
+	var req authorityIDRequest
+	if err := c.ShouldBindUri(&req); err != nil {
+		badRequestError(c, err)
+		return
+	}
+	authUser := c.MustGet(authorizationPayloadKey).(*token.Payload)
+	removed, err := s.store.RemoveDisciple(c, db.RemoveDiscipleParams{ID: req.ID, MemberID: authUser.ID})
+	if err != nil {
+		internalServerError(c, err)
+		return
+	}
+	if removed == 0 {
+		resourceNotFoundError(c, "Disciple")
+		return
+	}
+	apiResponse(c, http.StatusNoContent, nil)
+}
+
 // discipleCards are the member cards of [disciples], by user id.
 func (s *Server) discipleCards(c *gin.Context, disciples []db.ListDisciplesRow) (map[int64]db.ListMemberCardsRow, error) {
 	cards := map[int64]db.ListMemberCardsRow{}

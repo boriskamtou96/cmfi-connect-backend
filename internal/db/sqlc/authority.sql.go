@@ -435,6 +435,26 @@ func (q *Queries) MakeDiscipleMaker(ctx context.Context, arg MakeDiscipleMakerPa
 	return i, err
 }
 
+const removeDisciple = `-- name: RemoveDisciple :execrows
+DELETE FROM authorities
+WHERE id = $1 AND linked_user_id = $2::bigint AND status = 'accepted'
+`
+
+type RemoveDiscipleParams struct {
+	ID       int64 `json:"id"`
+	MemberID int64 `json:"member_id"`
+}
+
+// [linked_user_id] stops accompanying one of their disciples: the link goes,
+// with the reports sent through it and its reminders (ON DELETE CASCADE).
+func (q *Queries) RemoveDisciple(ctx context.Context, arg RemoveDiscipleParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, removeDisciple, arg.ID, arg.MemberID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const setAuthorityFinanceSharing = `-- name: SetAuthorityFinanceSharing :one
 UPDATE authorities
 SET shares_finances = $3

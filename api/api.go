@@ -438,6 +438,8 @@ func (s *Server) SetupRouter() *gin.Engine {
 		r.GET("/disciples", authMiddleware(s.jwtAuthenticator), s.listDisciples)
 		r.GET("/disciples/overdue", authMiddleware(s.jwtAuthenticator), s.listOverdueDisciples)
 		r.POST("/disciples/nudge", authMiddleware(s.jwtAuthenticator), s.nudgeDisciples)
+		// the signed-in member stops accompanying one of them
+		r.DELETE("/disciples/:id", authMiddleware(s.jwtAuthenticator), s.removeDisciple)
 		r.GET("/disciples/:id/reports", authMiddleware(s.jwtAuthenticator), s.listDiscipleReports)
 		// their month of Mes finances, in percents and yes/no, when they share it
 		r.GET("/disciples/:id/finances", authMiddleware(s.jwtAuthenticator), s.getDiscipleFinances)

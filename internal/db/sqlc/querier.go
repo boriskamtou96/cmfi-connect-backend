@@ -643,6 +643,9 @@ type Querier interface {
 	// knows (has_password false) until the member chooses one.
 	RegisterSocialUser(ctx context.Context, arg RegisterSocialUserParams) (User, error)
 	RegisterUser(ctx context.Context, arg RegisterUserParams) (User, error)
+	// [linked_user_id] stops accompanying one of their disciples: the link goes,
+	// with the reports sent through it and its reminders (ON DELETE CASCADE).
+	RemoveDisciple(ctx context.Context, arg RemoveDiscipleParams) (int64, error)
 	// A sound re-encoded smaller: its new file, under the same media (the
 	// teaching that lists it doesn't change). No row once deleted meanwhile.
 	ReplaceMediaFile(ctx context.Context, arg ReplaceMediaFileParams) (int64, error)
