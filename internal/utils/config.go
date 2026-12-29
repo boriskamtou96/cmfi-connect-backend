@@ -22,6 +22,15 @@ type Config struct {
 	// the Premium bought in the App Store and Google Play
 	RevenueCat RevenueCatConfig
 	Sync       SyncConfig
+	Books      BooksConfig
+}
+
+// BooksConfig: the key of the ZTF Books Partner API (ZTF_BOOKS_API_KEY,
+// ztf_test_… or ztf_live_…). Without it, /v1/books answers 503.
+type BooksConfig struct {
+	APIKey string
+	// theirs when empty (a server of its own in tests)
+	URL string
 }
 
 // SyncConfig: [EncryptionKey] (SYNC_ENCRYPTION_KEY, 32 bytes in base64:
@@ -278,6 +287,9 @@ func (c *Config) loadConfig() (*Config, error) {
 		Sync: SyncConfig{
 			EncryptionKey: getEnv("SYNC_ENCRYPTION_KEY", ""),
 			PreviousKeys:  getEnvList("SYNC_PREVIOUS_ENCRYPTION_KEYS"),
+		},
+		Books: BooksConfig{
+			APIKey: getEnv("ZTF_BOOKS_API_KEY", ""),
 		},
 	}
 	prices, err := parsePrices("PREMIUM_PRICES", os.Getenv("PREMIUM_PRICES"))

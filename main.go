@@ -82,6 +82,11 @@ func main() {
 	defer stopReconciling()
 	go srv.ReconcilePayments(reconcileCtx)
 
+	// the catalogue of ZTF Books, read now then every hour
+	booksCtx, stopBooks := context.WithCancel(context.Background())
+	defer stopBooks()
+	go srv.KeepBooks(booksCtx)
+
 	httpServer := &http.Server{
 		Addr:         fmt.Sprintf(":%s", cfg.Server.Port),
 		Handler:      router,

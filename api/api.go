@@ -22,6 +22,7 @@ import (
 	"github.com/boriskamtou96/cmfi-connect-backend/internal/utils"
 	"github.com/boriskamtou96/cmfi-connect-backend/internal/vault"
 	"github.com/boriskamtou96/cmfi-connect-backend/internal/wajub"
+	"github.com/boriskamtou96/cmfi-connect-backend/internal/ztfbooks"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 )
@@ -53,6 +54,9 @@ type Server struct {
 	vault *vault.Vault
 	// the routes without an account, slowed down (RATE_LIMIT)
 	limits rateLimits
+	// the catalogue of ZTF Books (nil without ZTF_BOOKS_API_KEY: /v1/books
+	// answers 503)
+	books *ztfbooks.Catalogue
 }
 
 func New(store *db.SQLStore, cfg *utils.Config) (*Server, error) {
@@ -139,7 +143,14 @@ func New(store *db.SQLStore, cfg *utils.Config) (*Server, error) {
 	} else {
 		slog.Warn("SYNC_ENCRYPTION_KEY is not set: the apps keep their data on the phone only (/v1/sync answers 503)")
 	}
+	var books *ztfbooks.Catalogue
+	if cfg.Books.APIKey != "" {
+		books = ztfbooks.New(cfg.Books.URL, cfg.Books.APIKey)
+	} else {
+		slog.Warn("ZTF_BOOKS_API_KEY is not set: the apps have no books (/v1/books answers 503)")
+	}
 	return &Server{
+		books:            books,
 		vault:            syncVault,
 		money:            money,
 		store:            store,
@@ -482,6 +493,14 @@ func (s *Server) SetupRouter() *gin.Engine {
 			reading.DELETE("/books/:id", s.deleteReadingBook)
 			reading.GET("/stats", s.getReadingStats)
 			reading.GET("/search", s.searchBooks)
+		}
+
+		// the catalogue of ZTF Books
+		books := r.Group("/books", authMiddleware(s.jwtAuthenticator))
+		{
+			books.GET("/home", s.getBooksHome)
+			books.GET("", s.listBooks)
+			books.GET("/:id", s.getBook)
 		}
 
 		hymnBooks := r.Group("/hymns").Use(authMiddleware(s.jwtAuthenticator))
