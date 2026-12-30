@@ -15,6 +15,7 @@ import (
 
 	db "github.com/boriskamtou96/cmfi-connect-backend/internal/db/sqlc"
 	"github.com/boriskamtou96/cmfi-connect-backend/internal/token"
+	"github.com/boriskamtou96/cmfi-connect-backend/internal/ztfbooks"
 	"github.com/gin-gonic/gin"
 )
 
@@ -26,7 +27,8 @@ const (
 	bookReading   = "reading"
 	bookFinished  = "finished"
 	bookAbandoned = "abandoned"
-	// covers are only taken from the servers of the searches
+	// covers are only taken from the servers of the searches, and from ZTF
+	// Books (Livres)
 	openLibraryCovers = "https://covers.openlibrary.org/"
 	googleBooksCovers = "https://books.google.com/books/content?"
 	// the time a book typed by hand waits for its cover
@@ -116,8 +118,9 @@ func (r *readingBookRequest) clean() error {
 	if r.Title == "" {
 		return errors.New("title is required")
 	}
-	if r.CoverURL != "" && !strings.HasPrefix(r.CoverURL, openLibraryCovers) && !strings.HasPrefix(r.CoverURL, googleBooksCovers) {
-		return fmt.Errorf("cover_url must come from %s or %s", openLibraryCovers, googleBooksCovers)
+	if r.CoverURL != "" && !strings.HasPrefix(r.CoverURL, openLibraryCovers) &&
+		!strings.HasPrefix(r.CoverURL, googleBooksCovers) && !strings.HasPrefix(r.CoverURL, ztfbooks.Covers) {
+		return fmt.Errorf("cover_url must come from %s, %s or %s", openLibraryCovers, googleBooksCovers, ztfbooks.Covers)
 	}
 	return nil
 }

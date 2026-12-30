@@ -22,6 +22,7 @@ import (
 	"github.com/boriskamtou96/cmfi-connect-backend/internal/utils"
 	"github.com/boriskamtou96/cmfi-connect-backend/internal/vault"
 	"github.com/boriskamtou96/cmfi-connect-backend/internal/wajub"
+	"github.com/boriskamtou96/cmfi-connect-backend/internal/ztfbooks"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 )
@@ -53,6 +54,9 @@ type Server struct {
 	vault *vault.Vault
 	// the routes without an account, slowed down (RATE_LIMIT)
 	limits rateLimits
+	// the catalogue of ZTF Books (nil without ZTF_BOOKS_API_KEY: /v1/books
+	// answers 503)
+	books *ztfbooks.Catalogue
 }
 
 func New(store *db.SQLStore, cfg *utils.Config) (*Server, error) {
@@ -139,7 +143,14 @@ func New(store *db.SQLStore, cfg *utils.Config) (*Server, error) {
 	} else {
 		slog.Warn("SYNC_ENCRYPTION_KEY is not set: the apps keep their data on the phone only (/v1/sync answers 503)")
 	}
+	var books *ztfbooks.Catalogue
+	if cfg.Books.APIKey != "" {
+		books = ztfbooks.New(cfg.Books.URL, cfg.Books.APIKey)
+	} else {
+		slog.Warn("ZTF_BOOKS_API_KEY is not set: the apps have no books (/v1/books answers 503)")
+	}
 	return &Server{
+		books:            books,
 		vault:            syncVault,
 		money:            money,
 		store:            store,
@@ -427,6 +438,8 @@ func (s *Server) SetupRouter() *gin.Engine {
 		r.GET("/disciples", authMiddleware(s.jwtAuthenticator), s.listDisciples)
 		r.GET("/disciples/overdue", authMiddleware(s.jwtAuthenticator), s.listOverdueDisciples)
 		r.POST("/disciples/nudge", authMiddleware(s.jwtAuthenticator), s.nudgeDisciples)
+		// the signed-in member stops accompanying one of them
+		r.DELETE("/disciples/:id", authMiddleware(s.jwtAuthenticator), s.removeDisciple)
 		r.GET("/disciples/:id/reports", authMiddleware(s.jwtAuthenticator), s.listDiscipleReports)
 		// their month of Mes finances, in percents and yes/no, when they share it
 		r.GET("/disciples/:id/finances", authMiddleware(s.jwtAuthenticator), s.getDiscipleFinances)
@@ -482,6 +495,17 @@ func (s *Server) SetupRouter() *gin.Engine {
 			reading.DELETE("/books/:id", s.deleteReadingBook)
 			reading.GET("/stats", s.getReadingStats)
 			reading.GET("/search", s.searchBooks)
+		}
+
+		// the catalogue of ZTF Books
+		books := r.Group("/books", authMiddleware(s.jwtAuthenticator))
+		{
+			books.GET("/home", s.getBooksHome)
+			books.GET("/series", s.listBookSeries)
+			books.GET("/topics", s.listBookTopics)
+			books.GET("/authors/:id", s.getBookAuthor)
+			books.GET("", s.listBooks)
+			books.GET("/:id", s.getBook)
 		}
 
 		hymnBooks := r.Group("/hymns").Use(authMiddleware(s.jwtAuthenticator))

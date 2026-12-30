@@ -628,3 +628,45 @@ func TestTheDisciplesBySearch(t *testing.T) {
 	require.False(t, page.Content[0].IsDiscipleMaker)
 	require.NotNil(t, page.Content[0].Regularity)
 }
+
+func TestADiscipleMakerRemovesADisciple(t *testing.T) {
+	router := newTestRouter(t)
+	maker := registerMember(t, router, nil)
+	disciple := registerMember(t, router, nil)
+	stranger := registerMember(t, router, nil)
+	link := chooseDiscipleMaker(t, router, disciple, maker)
+	path := fmt.Sprintf("/v1/disciples/%d", link.ID)
+
+	// only the one they chose can let them go
+	require.Equal(t, http.StatusNotFound, send(t, router, http.MethodDelete, stranger.Token, path, nil).Code)
+	require.Equal(t, http.StatusNotFound, send(t, router, http.MethodDelete, disciple.Token, path, nil).Code)
+	require.Equal(t, http.StatusUnauthorized, send(t, router, http.MethodDelete, "", path, nil).Code)
+	require.Len(t, listDisciplesPage(t, router, maker.Token, "").Content, 1)
+
+	removed := send(t, router, http.MethodDelete, maker.Token, path, nil)
+	require.Equal(t, http.StatusNoContent, removed.Code, removed.Body.String())
+	require.Equal(t, http.StatusNotFound, send(t, router, http.MethodDelete, maker.Token, path, nil).Code)
+
+	// gone on both sides, and their reports with it
+	require.Empty(t, listDisciplesPage(t, router, maker.Token, "").Content)
+	require.NotContains(t, get(t, router, disciple.Token, "/v1/authorities/", nil).Body.String(), maker.Username)
+	reports := get(t, router, maker.Token, path+"/reports?from="+daysAgo(1)+"&to="+daysAgo(0), nil)
+	require.Equal(t, http.StatusNotFound, reports.Code, reports.Body.String())
+
+	// they may ask again
+	chooseDiscipleMaker(t, router, disciple, maker)
+	require.Len(t, listDisciplesPage(t, router, maker.Token, "").Content, 1)
+}
+
+func TestAPendingRequestIsNotRemovedAsADisciple(t *testing.T) {
+	router := newTestRouter(t)
+	maker := registerMember(t, router, nil)
+	asking := registerMember(t, router, nil)
+	asked := decode[authorityResponse](t, send(t, router, http.MethodPost, asking.Token, "/v1/authorities/",
+		map[string]any{"username": maker.Username, "is_disciple_maker": true}))
+
+	// a request is answered with accept or decline, not removed
+	require.Equal(t, http.StatusNotFound, send(t, router, http.MethodDelete, maker.Token,
+		fmt.Sprintf("/v1/disciples/%d", asked.ID), nil).Code)
+	require.Len(t, decode[[]authorityRequestResponse](t, get(t, router, maker.Token, "/v1/authorities/requests", nil)), 1)
+}
