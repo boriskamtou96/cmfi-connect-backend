@@ -41,6 +41,13 @@ func newBooksRouter(t *testing.T) (http.Handler, string) {
 				"description":"Tout.\n\nLentement.","cover":{"small":"s2","medium":"m2","large":"l2"},"ebook":{"free":true,"price":"0.00"},
 				"topics":[{"id":31,"name":"Prayer","nameFr":"Prière","slug":"prayer"}],
 				"editions":[{"id":625,"language":"en","title":"The Way of Life","link":"x","slug":"the-way-of-life"},{"id":999,"language":"de","title":"Unbekannt"}]}`,
+			"/partner/v1/authors": `{"items":[{"id":1,"slug":"ztf","name":"Zacharias Tanee Fomum"}],"totalPages":1}`,
+			"/partner/v1/authors/1": `{"id":1,"slug":"ztf","name":"Zacharias Tanee Fomum","bio":"A scientist.","bioFr":"Un scientifique.",
+				"photo":{"small":"ps","medium":"pm"},"links":{"page":"https://ztfbooks.com/author/ztf?utm_source=cmfi&utm_medium=partner_api"}}`,
+			"/partner/v1/series":     `{"items":[{"id":12,"slug":"the-christian-way","name":"The Christian Way","description":"To follow Jesus."}],"totalPages":1}`,
+			"/partner/v1/categories": `{"items":[{"id":1,"name":"Salvation","nameFr":"Salut","topics":[]},{"id":2,"name":"Prayer and fasting","nameFr":"Prière et jeûne","topics":[{"id":31,"slug":"prayer","name":"prayer","nameFr":"prière"}]}]}`,
+			"/partner/v1/daily-word": `{"date":"2026-12-30","language":"` + r.URL.Query().Get("lang") + `","text":"Aimer.","theme":null,"attribution":"Parole du jour tirée de…","book":{"id":626},
+				"links":{"word":"https://ztfbooks.com/word?utm_source=cmfi","book":"b"}}`,
 		}
 		answer, found := answers[r.URL.Path]
 		if !found {
@@ -59,7 +66,12 @@ func newBooksRouter(t *testing.T) (http.Handler, string) {
 	go server.KeepBooks(t.Context())
 	token, err := server.jwtAuthenticator.GenerateToken(1, "+237600000000", time.Minute)
 	require.NoError(t, err)
-	return server.SetupRouter(), token
+	router := server.SetupRouter()
+	// the authors, the series and the categories come just after the books
+	require.Eventually(t, func() bool {
+		return strings.Contains(send(t, router, http.MethodGet, token, "/v1/books/topics?language=fr", nil).Body.String(), "Prière et jeûne")
+	}, 5*time.Second, 10*time.Millisecond)
+	return router, token
 }
 
 func TestTheFrontOfTheBooks(t *testing.T) {
@@ -82,7 +94,7 @@ func TestTheFrontOfTheBooks(t *testing.T) {
 	// no Arabic book: English, and it says so
 	english := decode[booksHomeResponse](t, send(t, router, http.MethodGet, token, "/v1/books/home?language=ar", nil))
 	require.Equal(t, "en", english.Language)
-	require.Equal(t, []bookGroup{{ID: "the-christian-way", Name: "The Christian Way", Count: 2, Covers: []string{"m1"}}}, english.Series)
+	require.Equal(t, []bookGroup{{ID: "the-christian-way", Name: "The Christian Way", Count: 2, Covers: []string{"m1"}, Description: "To follow Jesus."}}, english.Series)
 	// all the languages
 	require.Len(t, decode[booksHomeResponse](t, send(t, router, http.MethodGet, token, "/v1/books/home", nil)).Newest, 3)
 }
@@ -117,6 +129,38 @@ func TestTheBooksAreListedAndOpened(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, send(t, router, http.MethodGet, token, "/v1/books/unknown", nil).Code)
 	require.Equal(t, http.StatusBadRequest, send(t, router, http.MethodGet, token, "/v1/books?sort=price", nil).Code)
 	require.Equal(t, http.StatusUnauthorized, send(t, router, http.MethodGet, "", "/v1/books/home", nil).Code)
+}
+
+func TestTheDailyWordTheAuthorsAndTheTopics(t *testing.T) {
+	router, token := newBooksRouter(t)
+	french := decode[booksHomeResponse](t, send(t, router, http.MethodGet, token, "/v1/books/home?language=fr", nil))
+	require.Equal(t, &dailyWord{Date: "2026-12-30", Language: "fr", Text: "Aimer.", Attribution: "Parole du jour tirée de…",
+		URL: "https://ztfbooks.com/word?utm_source=cmfi", BookID: "le-chemin-de-la-vie"}, french.DailyWord)
+	require.Equal(t, []bookAuthor{{ID: "ztf", Name: "Zacharias Tanee Fomum", PhotoURL: "ps", Count: 1}}, french.Authors)
+	// no Daily Word in Portuguese: the English one, and it says so
+	require.Equal(t, "en", decode[booksHomeResponse](t, send(t, router, http.MethodGet, token, "/v1/books/home?language=pt", nil)).DailyWord.Language)
+
+	topics := decode[[]topicCategory](t, send(t, router, http.MethodGet, token, "/v1/books/topics?language=en", nil))
+	require.Equal(t, []topicCategory{{Name: "Prayer and fasting", Topics: []bookGroup{{ID: "prayer", Name: "Prayer", Count: 1, Covers: []string{}}}}}, topics)
+	series := decode[[]bookGroup](t, send(t, router, http.MethodGet, token, "/v1/books/series?language=en", nil))
+	require.Equal(t, "To follow Jesus.", series[0].Description)
+	require.Equal(t, "[]", string(raw(t, send(t, router, http.MethodGet, token, "/v1/books/series?language=fr", nil))))
+
+	author := decode[bookAuthor](t, send(t, router, http.MethodGet, token, "/v1/books/authors/ztf?language=fr", nil))
+	require.Equal(t, bookAuthor{ID: "ztf", Name: "Zacharias Tanee Fomum", PhotoURL: "pm", Count: 1, Bio: "Un scientifique.",
+		URL: "https://ztfbooks.com/author/ztf?utm_source=cmfi&utm_medium=partner_api"}, author)
+	require.Equal(t, "A scientist.", decode[bookAuthor](t, send(t, router, http.MethodGet, token, "/v1/books/authors/ztf?language=en", nil)).Bio)
+	require.Equal(t, http.StatusNotFound, send(t, router, http.MethodGet, token, "/v1/books/authors/unknown", nil).Code)
+	require.Equal(t, http.StatusUnauthorized, send(t, router, http.MethodGet, "", "/v1/books/topics", nil).Code)
+}
+
+func raw(t *testing.T, answer *httptest.ResponseRecorder) json.RawMessage {
+	t.Helper()
+	var body struct {
+		Content json.RawMessage `json:"content"`
+	}
+	require.NoError(t, json.Unmarshal(answer.Body.Bytes(), &body))
+	return body.Content
 }
 
 func TestWithoutAKeyThereAreNoBooks(t *testing.T) {

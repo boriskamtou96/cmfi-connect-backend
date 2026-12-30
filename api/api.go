@@ -501,6 +501,9 @@ func (s *Server) SetupRouter() *gin.Engine {
 		books := r.Group("/books", authMiddleware(s.jwtAuthenticator))
 		{
 			books.GET("/home", s.getBooksHome)
+			books.GET("/series", s.listBookSeries)
+			books.GET("/topics", s.listBookTopics)
+			books.GET("/authors/:id", s.getBookAuthor)
 			books.GET("", s.listBooks)
 			books.GET("/:id", s.getBook)
 		}

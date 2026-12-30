@@ -36,6 +36,8 @@ const (
 	// sees what the copy knows; it is asked again a minute later
 	pageWait  = 5 * time.Second
 	pageAgain = time.Minute
+	// the front of the bookshop waits for the Daily Word no longer than this
+	wordWait = 3 * time.Second
 )
 
 // Book of the catalogue, with their names. A field they add is ignored.
@@ -119,7 +121,8 @@ func (b Book) VolumeIn(series string) (int, bool) {
 	return 0, false
 }
 
-// Filter: every part given must match. [Language] "pt" also takes "pt-BR".
+// Filter: every part given must match. [Language] "pt" also takes "pt-BR";
+// [Author] is a key or a name.
 type Filter struct {
 	Search, Language, Series, Topic, Author string
 	Free                                    bool
@@ -142,11 +145,15 @@ type Catalogue struct {
 	ready  chan struct{}
 	first  sync.Once
 
+	about atomic.Pointer[about]
 	// of the last readings that went well; only [Run] touches them
-	changesAt, checkedAt, wholeAt time.Time
+	changesAt, checkedAt, wholeAt, aboutAt time.Time
 
 	mu      sync.Mutex
 	details map[int64]*detail
+
+	wordsMu sync.Mutex
+	words   map[string]keptWord
 }
 
 // detail: a book as its own page gives it, read once until the book changes.
@@ -162,6 +169,7 @@ func New(address, key string) *Catalogue {
 		client:  newClient(address, key),
 		ready:   make(chan struct{}),
 		details: map[int64]*detail{},
+		words:   map[string]keptWord{},
 	}
 }
 
@@ -262,6 +270,14 @@ func (c *Catalogue) sync(ctx context.Context) error {
 		c.wholeAt = started
 		slog.Info("ZTF Books catalogue read", "books", len(books))
 	}
+	// after the books: they never wait for it, nor go without it
+	if started.Sub(c.aboutAt) >= checkEvery {
+		if err := c.readAbout(ctx); err != nil {
+			slog.Warn("ZTF Books authors, series and categories not read", "error", err)
+		} else {
+			c.aboutAt = started
+		}
+	}
 	return nil
 }
 
@@ -309,7 +325,7 @@ func (c *Catalogue) check(ctx context.Context, books map[int64]Book) (map[string
 	}
 	languages := make(map[string]string, len(answer.Items))
 	for _, one := range answer.Items {
-		languages[one.Tag] = capitalized(cmp.Or(one.Endonym, one.Name, one.Tag))
+		languages[one.Tag] = Capitalized(cmp.Or(one.Endonym, one.Name, one.Tag))
 	}
 	return languages, nil
 }
@@ -371,8 +387,11 @@ func newCopy(books map[int64]Book, languages map[string]string) *copied {
 	return made
 }
 
-// capitalized: "français" stands alone in the app, as "Français".
-func capitalized(name string) string {
+// Capitalized: "français" stands alone in the app, as "Français".
+func Capitalized(name string) string {
+	if name == "" {
+		return ""
+	}
 	first, size := utf8.DecodeRuneInString(name)
 	return string(unicode.ToTitle(first)) + name[size:]
 }
@@ -413,7 +432,7 @@ func (c *Catalogue) Find(filter Filter) []Book {
 			filter.Free && !book.Ebook.Free,
 			filter.Series != "" && !inSeries,
 			filter.Topic != "" && !slices.ContainsFunc(book.Topics, func(topic Named) bool { return topic.Key() == filter.Topic }),
-			filter.Author != "" && !slices.ContainsFunc(book.Authors, func(author Named) bool { return author.Name == filter.Author }),
+			filter.Author != "" && !slices.ContainsFunc(book.Authors, func(author Named) bool { return author.Key() == filter.Author || author.Name == filter.Author }),
 			!has(book.words):
 			continue
 		}

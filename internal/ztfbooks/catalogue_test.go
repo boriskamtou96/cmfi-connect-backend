@@ -21,6 +21,7 @@ type partner struct {
 	mu     sync.Mutex
 	books  []map[string]any
 	calls  []string
+	word   map[string]any
 	refuse func(path string) (status int, retryAfter string)
 }
 
@@ -75,6 +76,25 @@ func (p *partner) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		answer(map[string]any{"ids": ids, "total": len(ids)})
 	case "/languages":
 		answer(map[string]any{"items": []map[string]any{{"tag": "fr", "name": "French", "endonym": "Français"}, {"tag": "en", "name": "English", "endonym": nil}}})
+	case "/authors":
+		answer(map[string]any{"items": []map[string]any{{"id": 1, "slug": "z-t-fomum", "name": "Zacharias Tanee Fomum"}}, "totalPages": 1})
+	case "/authors/1":
+		answer(map[string]any{"id": 1, "slug": "z-t-fomum", "name": "Zacharias Tanee Fomum", "bio": "A scientist.", "bioFr": "Un scientifique.",
+			"photo": map[string]any{"small": "ps", "medium": "pm"}, "links": map[string]any{"page": "https://ztfbooks.com/author/z-t-fomum?utm_source=cmfi"}})
+	case "/series":
+		// one a page
+		all := []map[string]any{{"id": 12, "slug": "la-voie", "name": "La voie chrétienne", "description": " Suivre Jésus. "}, {"id": 13, "slug": "chants", "name": "Chants et cantiques", "description": "Cantiques "}}
+		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+		answer(map[string]any{"items": all[page-1 : page], "totalPages": 2})
+	case "/categories":
+		answer(map[string]any{"items": []map[string]any{{"id": 2, "name": "Prayer and fasting", "nameFr": "Prière et jeûne", "topics": []map[string]any{{"id": 31, "slug": "prayer", "name": "Prayer", "nameFr": "Prière"}}}}})
+	case "/daily-word":
+		if p.word == nil {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		p.word["language"] = r.URL.Query().Get("lang")
+		answer(p.word)
 	default:
 		for _, one := range p.books {
 			if path == fmt.Sprintf("/books/%d", one["id"]) {
@@ -287,4 +307,92 @@ func TestTheKeyDoesNotFollowARedirect(t *testing.T) {
 	})}
 	require.Error(t, c.sync(context.Background()))
 	require.False(t, followed)
+}
+
+func TestTheAuthorsTheSeriesAndTheCategories(t *testing.T) {
+	p := shelf()
+	c := open(t, p)
+	// they fail: the books are there all the same
+	p.refuse = func(path string) (int, string) {
+		if path == "/series" {
+			return http.StatusInternalServerError, ""
+		}
+		return 0, ""
+	}
+	require.NoError(t, c.sync(context.Background()))
+	require.True(t, c.Ready(context.Background()))
+	require.Len(t, c.Find(Filter{}), 5)
+	require.Empty(t, c.Categories())
+
+	// then read again with what changed, and no more that day
+	p.refuse = nil
+	require.NoError(t, c.sync(context.Background()))
+	author, found := c.Author("z-t-fomum")
+	require.True(t, found)
+	require.Equal(t, "Un scientifique.", author.BioFr)
+	require.Equal(t, "pm", author.Photo.Medium)
+	require.Equal(t, "Suivre Jésus.", c.SeriesAbout(12))
+	// its name again says nothing
+	require.Empty(t, c.SeriesAbout(13))
+	require.Equal(t, "Prière et jeûne", c.Categories()[0].NameFr)
+	require.Equal(t, "prayer", c.Categories()[0].Topics[0].Key())
+	p.calls = nil
+	require.NoError(t, c.sync(context.Background()))
+	require.Equal(t, []string{"/books"}, p.calls)
+	// by its key too
+	require.Len(t, c.Find(Filter{Author: "z-t-fomum"}), 5)
+}
+
+func TestTheDailyWordIsReadOnceADay(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		p := shelf()
+		c := open(t, p)
+		say := func(text string) {
+			p.word = map[string]any{"date": time.Now().In(wordZone).Format(time.DateOnly), "text": text, "attribution": "Daily Word from…",
+				"book": map[string]any{"id": 2}, "links": map[string]any{"word": "w", "book": "b"}}
+		}
+		// none at all: asked again an hour later
+		for range 3 {
+			_, found := c.DailyWord(t.Context(), "fr")
+			require.False(t, found)
+		}
+		require.Equal(t, 1, p.count("/daily-word"))
+		time.Sleep(changesEvery + time.Second)
+
+		say("Aimer.")
+		var read sync.WaitGroup
+		for range 20 {
+			read.Go(func() {
+				if word, _ := c.DailyWord(t.Context(), "fr"); word.Text != "Aimer." || word.Page() != "w" {
+					t.Errorf("read %+v", word)
+				}
+			})
+		}
+		read.Wait()
+		require.Equal(t, 2, p.count("/daily-word"))
+		english, _ := c.DailyWord(t.Context(), "en")
+		require.Equal(t, "en", english.Language)
+		// nothing asked for a language they don't have
+		_, found := c.DailyWord(t.Context(), "pt")
+		require.False(t, found)
+		require.Equal(t, 3, p.count("/daily-word"))
+
+		// the next day, their server is down: the one before stays
+		time.Sleep(24 * time.Hour)
+		p.refuse = func(string) (int, string) { return http.StatusInternalServerError, "" }
+		word, found := c.DailyWord(t.Context(), "fr")
+		require.True(t, found)
+		require.Equal(t, "Aimer.", word.Text)
+		// back: today's
+		p.refuse = nil
+		say("Prier.")
+		time.Sleep(pageAgain + time.Second)
+		word, _ = c.DailyWord(t.Context(), "fr")
+		require.Equal(t, "Prier.", word.Text)
+	})
+}
+
+func TestANameStartsWithACapital(t *testing.T) {
+	require.Equal(t, "Évangile", Capitalized("évangile"))
+	require.Empty(t, Capitalized(""))
 }

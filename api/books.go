@@ -36,6 +36,7 @@ type catalogBook struct {
 	CoverURL     string `json:"cover_url"`
 	Series       string `json:"series"`
 	SeriesID     string `json:"series_id"`
+	AuthorID     string `json:"author_id"`
 	Pages        int    `json:"pages"`
 	Free         bool   `json:"free"`
 	// with our partner code: opened and shared as it is
@@ -49,6 +50,38 @@ type bookGroup struct {
 	Name   string   `json:"name"`
 	Count  int      `json:"count"`
 	Covers []string `json:"covers"`
+	// a series only
+	Description string `json:"description,omitempty"`
+}
+
+type bookAuthor struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	PhotoURL string `json:"photo_url"`
+	// its books in the language asked
+	Count int `json:"count"`
+	// only on its own page
+	Bio string `json:"bio"`
+	// with our partner code
+	URL string `json:"url"`
+}
+
+// dailyWord: shown word for word with its attribution and a link to [URL],
+// as their terms ask.
+type dailyWord struct {
+	Date        string `json:"date"`
+	Language    string `json:"language"`
+	Text        string `json:"text"`
+	Theme       string `json:"theme"`
+	Attribution string `json:"attribution"`
+	URL         string `json:"url"`
+	// its book, when the app can open it
+	BookID string `json:"book_id"`
+}
+
+type topicCategory struct {
+	Name   string      `json:"name"`
+	Topics []bookGroup `json:"topics"`
 }
 
 type bookLanguage struct {
@@ -63,10 +96,12 @@ type booksHomeResponse struct {
 	Language  string         `json:"language"`
 	Languages []bookLanguage `json:"languages"`
 	Featured  *catalogBook   `json:"featured"`
+	DailyWord *dailyWord     `json:"daily_word"`
 	Free      []catalogBook  `json:"free"`
 	Newest    []catalogBook  `json:"newest"`
 	Series    []bookGroup    `json:"series"`
 	Topics    []bookGroup    `json:"topics"`
+	Authors   []bookAuthor   `json:"authors"`
 }
 
 type bookEdition struct {
@@ -119,7 +154,7 @@ func toCatalogBook(books *ztfbooks.Catalogue, book ztfbooks.Book) catalogBook {
 		made.LanguageName = books.LanguageName(book.Language)
 	}
 	if len(book.Authors) > 0 {
-		made.Author = book.Authors[0].Name
+		made.Author, made.AuthorID = book.Authors[0].Name, book.Authors[0].Key()
 	}
 	if len(book.Series) > 0 {
 		made.Series, made.SeriesID = book.Series[0].Name, book.Series[0].Key()
@@ -145,12 +180,17 @@ func toCatalogBooks(books *ztfbooks.Catalogue, found []ztfbooks.Book) []catalogB
 	return made
 }
 
-// topicName in the language of the books shown: French, else English.
+// topicName, of a topic or a category, in the language of the books shown:
+// French, else English.
 func topicName(topic ztfbooks.Named, language string) string {
-	if language == "fr" || strings.HasPrefix(language, "fr-") {
-		return cmp.Or(topic.NameFr, topic.Name)
+	if isFrench(language) {
+		return ztfbooks.Capitalized(cmp.Or(topic.NameFr, topic.Name))
 	}
-	return cmp.Or(topic.Name, topic.NameFr)
+	return ztfbooks.Capitalized(cmp.Or(topic.Name, topic.NameFr))
+}
+
+func isFrench(language string) bool {
+	return language == "fr" || strings.HasPrefix(language, "fr-")
 }
 
 // booksLanguage: the tag of the catalogue to show for the one asked ("pt-BR",
@@ -208,8 +248,136 @@ func (s *Server) getBooksHome(c *gin.Context) {
 	home.Featured = featuredBook(books, free, newest, time.Now())
 	home.Newest = toCatalogBooks(books, newest[:min(booksInRow, len(newest))])
 	home.Free = toCatalogBooks(books, free[:min(booksInRow, len(free))])
-	home.Series, home.Topics = bookGroups(newest, home.Language)
+	series, topics := bookGroups(books, newest, home.Language)
+	home.Series, home.Topics = series[:min(seriesInRow, len(series))], topics[:min(topicsShown, len(topics))]
+	home.Authors = bookAuthors(books, newest)
+	home.DailyWord = wordOfTheDay(c, books, home.Language)
 	apiResponse(c, http.StatusOK, home)
+}
+
+// wordOfTheDay in French beside the French books, else in English.
+func wordOfTheDay(ctx context.Context, books *ztfbooks.Catalogue, language string) *dailyWord {
+	asked := "en"
+	if isFrench(language) {
+		asked = "fr"
+	}
+	word, found := books.DailyWord(ctx, asked)
+	if !found || word.Page() == "" {
+		return nil
+	}
+	made := dailyWord{Date: word.Date, Language: word.Language, Text: word.Text,
+		Theme: word.Theme, Attribution: word.Attribution, URL: word.Page()}
+	if word.Book != nil {
+		if book, known := books.Known(word.Book.ID); known {
+			made.BookID = book.Key()
+		}
+	}
+	return &made
+}
+
+// bookAuthors of these books, the one with the most first.
+func bookAuthors(books *ztfbooks.Catalogue, among []ztfbooks.Book) []bookAuthor {
+	made := []bookAuthor{}
+	places := map[string]int{}
+	for _, book := range among {
+		for _, one := range book.Authors {
+			place, seen := places[one.Key()]
+			if !seen {
+				place = len(made)
+				places[one.Key()] = place
+				made = append(made, bookAuthor{ID: one.Key(), Name: one.Name})
+				if author, known := books.Author(one.Key()); known && author.Photo != nil {
+					made[place].PhotoURL = author.Photo.Small
+				}
+			}
+			made[place].Count++
+		}
+	}
+	slices.SortStableFunc(made, func(a, b bookAuthor) int {
+		return cmp.Or(cmp.Compare(b.Count, a.Count), cmp.Compare(a.Name, b.Name))
+	})
+	return made
+}
+
+// GET /v1/books/authors/:id?language=: who the author is, in French or in
+// English, else in the other one.
+func (s *Server) getBookAuthor(c *gin.Context) {
+	var query booksHomeQuery
+	if err := c.ShouldBindQuery(&query); err != nil {
+		badRequestError(c, err)
+		return
+	}
+	books, ok := s.catalogue(c)
+	if !ok {
+		return
+	}
+	author, found := books.Author(c.Param("id"))
+	if !found {
+		resourceNotFoundError(c, "AUTHOR")
+		return
+	}
+	made := bookAuthor{ID: author.Key(), Name: author.Name, Bio: cmp.Or(author.Bio, author.BioFr),
+		Count: len(books.Find(ztfbooks.Filter{Author: author.Key(), Language: query.Language}))}
+	if isFrench(query.Language) {
+		made.Bio = cmp.Or(author.BioFr, author.Bio)
+	}
+	if author.Photo != nil {
+		made.PhotoURL = cmp.Or(author.Photo.Medium, author.Photo.Small)
+	}
+	if author.Links != nil {
+		made.URL = author.Links.Page
+	}
+	apiResponse(c, http.StatusOK, made)
+}
+
+// GET /v1/books/series?language=: all the series, the biggest first.
+func (s *Server) listBookSeries(c *gin.Context) {
+	var query booksHomeQuery
+	if err := c.ShouldBindQuery(&query); err != nil {
+		badRequestError(c, err)
+		return
+	}
+	books, ok := s.catalogue(c)
+	if !ok {
+		return
+	}
+	series, _ := bookGroups(books, books.Find(ztfbooks.Filter{Language: query.Language}), query.Language)
+	apiResponse(c, http.StatusOK, series)
+}
+
+// GET /v1/books/topics?language=: the topics with books in this language, in
+// their categories; those of no category come last, under "".
+func (s *Server) listBookTopics(c *gin.Context) {
+	var query booksHomeQuery
+	if err := c.ShouldBindQuery(&query); err != nil {
+		badRequestError(c, err)
+		return
+	}
+	books, ok := s.catalogue(c)
+	if !ok {
+		return
+	}
+	_, topics := bookGroups(books, books.Find(ztfbooks.Filter{Language: query.Language}), query.Language)
+	made := []topicCategory{}
+	for _, category := range books.Categories() {
+		held := func(topic bookGroup) bool {
+			return slices.ContainsFunc(category.Topics, func(one ztfbooks.Named) bool { return one.Key() == topic.ID })
+		}
+		var its []bookGroup
+		for _, topic := range topics {
+			if held(topic) {
+				its = append(its, topic)
+			}
+		}
+		if len(its) > 0 {
+			made = append(made, topicCategory{Name: topicName(category.Named, query.Language), Topics: its})
+			topics = slices.DeleteFunc(topics, held)
+		}
+	}
+	if len(topics) > 0 {
+		made = append(made, topicCategory{Topics: topics})
+	}
+	apiResponse(c, http.StatusOK, made)
 }
 
 // featuredBook: a free book with a cover and some words, another each day.
@@ -235,7 +403,7 @@ func featuredBook(books *ztfbooks.Catalogue, free, all []ztfbooks.Book, now time
 
 // bookGroups: the series of two books or more, with the covers of their first
 // volumes, and the topics; the biggest first.
-func bookGroups(books []ztfbooks.Book, language string) (series, topics []bookGroup) {
+func bookGroups(books *ztfbooks.Catalogue, among []ztfbooks.Book, language string) (series, topics []bookGroup) {
 	type held struct {
 		group bookGroup
 		books []ztfbooks.Book
@@ -251,9 +419,12 @@ func bookGroups(books []ztfbooks.Book, language string) (series, topics []bookGr
 		groups[key].group.Count++
 		groups[key].books = append(groups[key].books, book)
 	}
-	for _, book := range books {
+	for _, book := range among {
 		for _, one := range book.Series {
 			put(bySeries, one.Key(), one.Name, book)
+			if bySeries[one.Key()] != nil {
+				bySeries[one.Key()].group.Description = books.SeriesAbout(one.ID)
+			}
 		}
 		for _, one := range book.Topics {
 			put(byTopic, one.Key(), topicName(one, language), book)
@@ -278,13 +449,13 @@ func bookGroups(books []ztfbooks.Book, language string) (series, topics []bookGr
 	for _, one := range byTopic {
 		topics = append(topics, one.group)
 	}
-	biggest := func(groups []bookGroup, most int) []bookGroup {
+	biggest := func(groups []bookGroup) []bookGroup {
 		slices.SortFunc(groups, func(a, b bookGroup) int {
 			return cmp.Or(cmp.Compare(b.Count, a.Count), cmp.Compare(a.Name, b.Name), cmp.Compare(a.ID, b.ID))
 		})
-		return append([]bookGroup{}, groups[:min(most, len(groups))]...)
+		return append([]bookGroup{}, groups...)
 	}
-	return biggest(series, seriesInRow), biggest(topics, topicsShown)
+	return biggest(series), biggest(topics)
 }
 
 type booksQuery struct {
