@@ -1,0 +1,186 @@
+{
+  "date": "{y}年{m}月{d}日",
+  "months": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "weekdays": [
+    "星期日",
+    "星期一",
+    "星期二",
+    "星期三",
+    "星期四",
+    "星期五",
+    "星期六"
+  ],
+  "dates": {
+    "month": "{m}月",
+    "day_month": "{m}月{d}日",
+    "month_year": "{y}年{m}月",
+    "weekday_day": "{m}月{d}日{weekday}",
+    "full": "{y}年{m}月{d}日{weekday}",
+    "same_month": "{y}年{m}月{d}日至{d2}日",
+    "period": "{from}至{to}",
+    "until": "至{date}",
+    "hour": "{h}:{min}",
+    "hour_minutes": "{h}:{min}",
+    "at": "{hour}",
+    "hours": "{from}至{to}",
+    "first": "1"
+  },
+  "comma": "，",
+  "thousands": ",",
+  "common": {
+    "hello": "{name}，你好：",
+    "hello_unnamed": "你好：",
+    "signoff": "愿神赐福你！",
+    "team": "CMFI Connect 团队",
+    "tagline": "CMFI 团契的应用",
+    "reason": "你收到这封邮件，是因为你有 CMFI Connect 账户。",
+    "campaign_reason": "你收到这封邮件，是因为你订阅了 CMFI Connect 的消息。",
+    "unsubscribe": "不再接收消息",
+    "help": "帮助与支持",
+    "privacy": "隐私",
+    "open_app": "打开应用"
+  },
+  "labels": {
+    "lifetime": "终身",
+    "amount": "金额",
+    "date": "日期",
+    "reference": "编号",
+    "people": "人数",
+    "place": "地点",
+    "starts": "开始",
+    "in_name_of": "姓名",
+    "paid": "已付金额",
+    "paid_on": "付款日期"
+  },
+  "plans": {
+    "monthly": "按月",
+    "six_month": "半年",
+    "yearly": "按年",
+    "lifetime": "终身"
+  },
+  "verses": {
+    "lamp": [
+      "你的话是我脚前的灯，是我路上的光。",
+      "诗篇 119:105"
+    ],
+    "giver": [
+      "捐得乐意的人*是神所喜爱的。*",
+      "哥林多后书 9:7"
+    ],
+    "together": [
+      "看哪，弟兄和睦同居是何等地善，何等地美！",
+      "诗篇 133:1"
+    ]
+  },
+  "welcome": {
+    "subject": "{name}，欢迎使用 CMFI Connect",
+    "subject_unnamed": "欢迎使用 CMFI Connect",
+    "preheader": "你的账户已准备好，从这里开始。",
+    "title": "与神同行，*日复一日*",
+    "intro": "你的账户已准备好。CMFI Connect 每天陪伴你读经、祷告和服事。",
+    "steps": [
+      [
+        "填写你的汇报",
+        "读经、祷告、传福音：轻点几下记录一天，离线也可以。",
+        "填写今天"
+      ],
+      [
+        "用 15 分钟退修",
+        "早上、中午、傍晚或夜里：逐点引导的祷告。",
+        "现在祷告"
+      ],
+      [
+        "打开圣经",
+        "用你的语言阅读，收藏触动你的经文。",
+        "从约翰福音开始"
+      ]
+    ],
+    "news_title": "想收到我们的消息吗？",
+    "news_text": "活动、教导、应用的新功能：偶尔一封邮件，随时可以停止。",
+    "news_button": "是的，我想接收"
+  },
+  "premium": {
+    "subject": "你的 Premium 已生效",
+    "subject_renewed": "你的 Premium 已续订",
+    "subject_trial": "你的 Premium 试用已开始",
+    "preheader": "谢谢你的支持。这些功能已为你开放。",
+    "preheader_trial": "这些功能已为你开放。",
+    "title": "谢谢你*支持这份事工*",
+    "title_renewed": "谢谢你*继续与我们同行*",
+    "title_trial": "欢迎使用 *Premium*",
+    "intro": "{hello}Premium 已在你的账户上生效。你的支持让应用及其新功能为整个团体持续运作。",
+    "intro_trial": "{hello}试用期间，Premium 已在你的账户上开放。趁此机会全部体验一下吧。",
+    "benefits_title": "为你开放的功能",
+    "benefits": [
+      [
+        "主屏幕小组件",
+        "无需打开应用就能看到汇报。"
+      ],
+      [
+        "你与神同行的一年",
+        "保存并分享你的故事。"
+      ],
+      [
+        "全年的目标",
+        "还有逐月的回顾。"
+      ],
+      [
+        "离线收听",
+        "教导保存在你的手机上。"
+      ]
+    ],
+    "store": "收据和订阅管理都在 {store} 中。",
+    "until": "有效期至",
+    "until_plan": "{plan}，有效期至",
+    "until_trial": "试用期至"
+  },
+  "receipt": {
+    "preheader": "请保存这封邮件：这是你的收据。",
+    "donation_subject": "谢谢你的奉献",
+    "donation_title": "谢谢你的奉献",
+    "donation_intro": "{hello}我们已收到你的奉献。你的慷慨服务整个团体。",
+    "event_subject": "你的报名已确认：{event}",
+    "event_title": "名额已为你保留",
+    "event_intro": "{hello}你的付款已到账。期待与你相见。",
+    "event_button": "查看活动",
+    "side": "你的收据",
+    "ticket_side": "你的门票"
+  },
+  "premium_ending": {
+    "subject": "你的 Premium 将于 {date} 到期",
+    "preheader": "你可以随时继续。",
+    "title": "你的 Premium 即将到期",
+    "intro": "你的 Premium 有效期至 {date}，不会自动续订。如果想继续，请在网站上选择一个方案：它会加到你剩余的时间之后。",
+    "after": "如果你什么都不做，你的账户和数据都会保留：只有 Premium 功能会停止。",
+    "button": "继续使用 Premium"
+  },
+  "password": {
+    "subject": "你的密码已更改",
+    "preheader": "如果不是你本人操作，请立即联系我们。",
+    "title": "你的密码已更改",
+    "intro": "你的 CMFI Connect 账户密码已于 {date} 更改。",
+    "after": "如果是你本人操作，无需做任何事。如果不是，请立即写信给我们：我们会帮你找回账户。",
+    "button": "联系支持"
+  },
+  "campaign": {
+    "event": "活动",
+    "program": "日程",
+    "teachings": "值得一听",
+    "listen": "收听",
+    "events": "一起参加",
+    "minutes": "{n} 分钟"
+  }
+}

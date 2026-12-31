@@ -1,0 +1,119 @@
+{{/* letter: a campaign that is only a text, and the emails of the account
+     without a page of their own. */}}
+{{define "letter"}}
+{{- template "top" .}}
+{{template "brand" dict "Color" "#E2EEFA" "Side" .Side}}
+{{- if .Image}}
+<tr><td class="px" align="center" bgcolor="#E2EEFA" style="background-color:#E2EEFA;padding:30px 40px 0;"><img src="{{.Image}}" width="560" alt="" style="width:100%;max-width:560px;height:auto;border-radius:24px 24px 0 0;"></td></tr>
+{{- else if .Sunrise}}
+{{template "picture" dict "Name" "letter.jpg" "Height" 230 "Color" "#E2EEFA"}}
+{{- else}}
+<tr><td height="26" bgcolor="#E2EEFA" style="height:26px;font-size:0;line-height:0;background-color:#E2EEFA;">&nbsp;</td></tr>
+{{- end}}
+<tr><td class="px paper" align="center" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:42px 80px 0;">
+<h1 class="h1{{if long .Title}} long{{end}} ink" style="margin:0;{{serif}}{{big .Title 46}}color:#072D5A;">{{.Title}}</h1>
+</td></tr>
+<tr><td class="px paper ink" align="{{start}}" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:26px 80px 6px;{{sans}}font-size:17px;line-height:27px;color:#0F1A2A;">
+{{- with .Hello}}
+<p style="margin:0 0 18px;">{{.}}</p>
+{{- end}}
+{{- range .Paragraphs}}
+<p style="margin:0 0 18px;">{{.}}</p>
+{{- end}}
+{{.Body}}
+{{- with .Button}}{{template "button" dict "Label" .Label "URL" .URL "Paper" true "Top" 10}}{{end}}
+{{- with .After}}
+<p class="slate" style="margin:26px 0 0;font-size:15px;line-height:24px;color:#556375;">{{.}}</p>
+{{- end}}
+</td></tr>
+{{template "signoff" dict "Page" . "Color" "#FFFFFF" "Ink" "#0F1A2A" "Paper" true "Start" true}}
+{{template "footer" .Footer}}
+{{- template "bottom"}}
+{{end}}
+
+{{define "event"}}
+{{- template "top" .}}
+{{template "brand" dict "Color" "#A85F1E" "Light" true "SideColor" "#FFFFFF" "Side" .Side}}
+<tr><td class="px" align="center" bgcolor="#A85F1E" style="background-color:#A85F1E;padding:44px 50px 40px;">
+<h1 class="h1{{if long .Title}} long{{end}}" style="margin:0;{{serif}}{{big .Title 58}}color:#FFFFFF;">{{.Title}}</h1>
+{{- with .When}}
+<p style="margin:16px 0 0;{{sans}}font-size:18px;line-height:28px;color:#FFFFFF;">{{.}}{{with $.Where}}<br>{{.}}{{end}}</p>
+{{- end}}
+</td></tr>
+{{- if .Image}}
+<tr><td class="px" align="center" bgcolor="#A85F1E" style="background-color:#A85F1E;padding:0 60px 48px;"><img src="{{.Image}}" width="520" alt="" style="width:100%;max-width:520px;height:auto;border-radius:24px;"></td></tr>
+{{- else}}
+<tr><td bgcolor="#A85F1E" style="background-color:#A85F1E;padding:0;"><img src="{{img "event-photo.jpg"}}" width="640" height="400" alt="" style="width:100%;height:auto;border-radius:320px 320px 0 0;"></td></tr>
+{{- end}}
+<tr><td class="px paper ink" align="{{if .Short}}center{{else}}{{start}}{{end}}" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:46px 70px 50px;{{sans}}font-size:17px;line-height:27px;color:#0F1A2A;">
+{{.Body}}
+{{- with .Button}}{{template "button" dict "Label" .Label "URL" .URL "Color" "#A85F1E" "Center" $.Short "Top" 10}}{{end}}
+</td></tr>
+{{- if .Program}}
+<tr><td class="px cream" align="{{start}}" bgcolor="#F8EBDD" style="background-color:#F8EBDD;padding:44px 60px 34px;">
+<h2 class="h2 ink" style="margin:0 0 10px;{{serif}}font-size:32px;line-height:39px;color:#0F1A2A;">{{.ProgramTitle}}</h2>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+{{- range $i, $item := .Program}}
+{{- $line := and $i .Day}}
+<tr>
+<td class="rule" width="100" align="{{start}}" valign="top" style="width:100px;padding:{{if .Day}}18px{{else}}0{{end}} 0 18px;{{if $line}}border-top:1px solid #E3D2BF;{{end}}">
+{{- if .Day}}<p class="date" style="margin:0;{{serif}}font-size:44px;line-height:44px;color:#A85F1E;">{{.Day}}</p><p class="slate" style="margin:2px 0 0;{{sans}}font-size:14px;line-height:20px;color:#556375;">{{.Under}}</p>{{else}}&nbsp;{{end}}</td>
+<td class="rule" align="{{start}}" valign="top" style="padding:{{if .Day}}20px{{else}}0{{end}} 0 18px;{{if $line}}border-top:1px solid #E3D2BF;{{end}}"><p class="ink" style="margin:0 0 3px;{{serif}}font-size:21px;line-height:27px;color:#0F1A2A;">{{.Title}}</p>
+{{- with .Text}}<p class="slate" style="margin:0;{{sans}}font-size:15px;line-height:23px;color:#556375;">{{.}}</p>{{end}}</td>
+</tr>
+{{- end}}
+</table>
+</td></tr>
+{{- end}}
+{{template "verse" .Verse}}
+{{template "signoff" dict "Page" . "Color" "#FFFFFF" "Ink" "#0F1A2A" "Paper" true}}
+{{template "footer" .Footer}}
+{{- template "bottom"}}
+{{end}}
+
+{{define "news"}}
+{{- template "top" .}}
+{{template "brand" dict "Color" "#FFFFFF" "Paper" true "Side" .Side}}
+<tr><td class="px paper" align="{{start}}" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:40px 40px 36px;">
+<h1 class="h1{{if long .Title}} long{{end}} ink" style="margin:0;{{serif}}{{big .Title 62}}color:#072D5A;">{{.Title}}</h1>
+</td></tr>
+<tr><td bgcolor="#E2A93B" style="background-color:#E2A93B;padding:0;">
+{{- if .Image}}<img src="{{.Image}}" width="640" alt="" style="width:100%;max-width:640px;height:auto;">
+{{- else}}<img src="{{img "news-lead.jpg"}}" width="640" height="400" alt="" style="width:100%;max-width:640px;height:auto;border-radius:{{if rtl}}0 0 300px 0{{else}}0 0 0 300px{{end}};">{{end}}</td></tr>
+<tr><td class="px" align="{{start}}" bgcolor="#E2A93B" style="background-color:#E2A93B;padding:34px 40px 46px;{{sans}}font-size:17px;line-height:27px;color:#0F1A2A;">
+{{.Body}}
+{{- with .Button}}{{template "button" dict "Label" .Label "URL" .URL "Top" 6}}{{end}}
+</td></tr>
+{{- if .Teachings}}
+<tr><td class="px paper" align="{{start}}" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:46px 40px 22px;">
+<h2 class="h2 ink" style="margin:0;{{serif}}font-size:32px;line-height:39px;color:#0F1A2A;">{{.TeachingsTitle}}</h2>
+</td></tr>
+<tr><td class="px paper" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:0 28px 12px;">
+<table role="presentation" width="{{if eq (len .Teachings) 1}}50%{{else}}100%{{end}}" class="stack" cellpadding="0" cellspacing="0" border="0"><tr>
+{{- range .Teachings}}
+<td class="stack" width="50%" align="{{start}}" valign="top" style="width:50%;padding:0 12px 34px;"><img src="{{.Image}}" width="272" alt="" style="width:100%;height:auto;border-radius:14px;">
+<p class="ink" style="margin:16px 0 5px;{{serif}}font-size:22px;line-height:28px;color:#0F1A2A;">{{.Title}}</p>
+{{- with .Text}}<p class="slate" style="margin:0 0 8px;{{sans}}font-size:15px;line-height:23px;color:#556375;">{{.}}</p>{{end}}
+<a class="link" href="{{.URL}}" style="{{sans}}font-size:15px;line-height:23px;font-weight:700;color:#0A5EA8;text-underline-offset:4px;">{{$.Listen}}</a></td>
+{{- end}}
+</tr></table>
+</td></tr>
+{{- end}}
+{{- if .Program}}
+<tr><td class="px" align="{{start}}" bgcolor="#072D5A" style="background-color:#072D5A;padding:44px 40px 36px;">
+<h2 class="h2" style="margin:0 0 12px;{{serif}}font-size:32px;line-height:39px;color:#FFFFFF;">{{.ProgramTitle}}</h2>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+{{- range $i, $item := .Program}}
+<tr>
+<td width="112" align="{{start}}" valign="top" style="width:112px;padding:20px 0;{{if $i}}border-top:1px solid #24466F;{{end}}"><p style="margin:0;{{serif}}font-size:46px;line-height:44px;color:#F6D27A;">{{.Day}}</p><p style="margin:3px 0 0;{{sans}}font-size:14px;line-height:20px;color:#C9DCEF;">{{.Under}}</p></td>
+<td align="{{start}}" valign="top" style="padding:22px 0;{{if $i}}border-top:1px solid #24466F;{{end}}"><p style="margin:0 0 3px;{{serif}}font-size:22px;line-height:28px;"><a href="{{.URL}}" style="color:#FFFFFF;text-decoration:none;">{{.Title}}</a></p>
+{{- with .Text}}<p style="margin:0;{{sans}}font-size:15px;line-height:23px;color:#C9DCEF;">{{.}}</p>{{end}}</td>
+</tr>
+{{- end}}
+</table>
+</td></tr>
+{{- end}}
+{{template "signoff" dict "Page" . "Color" "#FFFFFF" "Ink" "#0F1A2A" "Paper" true}}
+{{template "footer" .Footer}}
+{{- template "bottom"}}
+{{end}}

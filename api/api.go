@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/boriskamtou96/cmfi-connect-backend/internal/brevo"
 	db "github.com/boriskamtou96/cmfi-connect-backend/internal/db/sqlc"
 	"github.com/boriskamtou96/cmfi-connect-backend/internal/kpay"
 	"github.com/boriskamtou96/cmfi-connect-backend/internal/media"
@@ -57,6 +58,8 @@ type Server struct {
 	// the catalogue of ZTF Books (nil without ZTF_BOOKS_API_KEY: /v1/books
 	// answers 503)
 	books *ztfbooks.Catalogue
+	// carries the emails (nil without BREVO_API_KEY: none is queued)
+	brevo *brevo.Client
 }
 
 func New(store *db.SQLStore, cfg *utils.Config) (*Server, error) {
@@ -149,7 +152,18 @@ func New(store *db.SQLStore, cfg *utils.Config) (*Server, error) {
 	} else {
 		slog.Warn("ZTF_BOOKS_API_KEY is not set: the apps have no books (/v1/books answers 503)")
 	}
+	var emails *brevo.Client
+	if cfg.Email.APIKey != "" {
+		emails = brevo.New(cfg.Email.URL, cfg.Email.APIKey, brevo.Address{Email: cfg.Email.Sender, Name: cfg.Email.SenderName})
+		slog.Info("emails through Brevo", "sender", cfg.Email.Sender, "only_to", len(cfg.Email.OnlyTo))
+		if cfg.Email.WebhookToken == "" {
+			slog.Warn("BREVO_WEBHOOK_TOKEN is not set: the server doesn't know the addresses that refuse an email, nor who unsubscribes")
+		}
+	} else {
+		slog.Warn("BREVO_API_KEY is not set: no email leaves")
+	}
 	return &Server{
+		brevo:            emails,
 		books:            books,
 		vault:            syncVault,
 		money:            money,
@@ -211,6 +225,8 @@ func (s *Server) SetupRouter() *gin.Engine {
 			signedInUsers.DELETE("/me", s.deleteMe)
 			signedInUsers.PUT("/me/password", s.changeMyPassword)
 			signedInUsers.PUT("/me/username", s.updateMyUsername)
+			signedInUsers.GET("/me/email-preferences", s.getMyEmailPreferences)
+			signedInUsers.PUT("/me/email-preferences", s.updateMyEmailPreferences)
 			signedInUsers.PUT("/me/avatar", s.uploadMyAvatar)
 			signedInUsers.DELETE("/me/avatar", s.deleteMyAvatar)
 			signedInUsers.GET("/by-username/:username", s.getMemberByUsername)
@@ -295,6 +311,19 @@ func (s *Server) SetupRouter() *gin.Engine {
 			admin.GET("/notifications", s.adminListNotifications)
 			admin.POST("/notifications", s.sendNotification)
 			admin.GET("/notifications/:id", s.adminGetNotification)
+
+			admin.GET("/emails/overview", s.emailsOverview)
+			admin.GET("/emails/audience", s.emailAudience)
+			admin.GET("/emails/preview", s.previewAutomaticEmail)
+			admin.POST("/emails/preview", s.previewEmailCampaign)
+			admin.GET("/emails/campaigns", s.listEmailCampaigns)
+			admin.POST("/emails/campaigns", s.createEmailCampaign)
+			admin.GET("/emails/campaigns/:id", s.getEmailCampaign)
+			admin.PUT("/emails/campaigns/:id", s.updateEmailCampaign)
+			admin.DELETE("/emails/campaigns/:id", s.deleteEmailCampaign)
+			admin.POST("/emails/campaigns/:id/test", s.testEmailCampaign)
+			admin.POST("/emails/campaigns/:id/send", s.sendEmailCampaign)
+			admin.POST("/emails/campaigns/:id/cancel", s.cancelEmailCampaign)
 
 			admin.POST("/ministry/nations", s.createNation)
 			admin.PUT("/ministry/nations/:id", s.updateNation)
@@ -403,6 +432,11 @@ func (s *Server) SetupRouter() *gin.Engine {
 		r.POST("/kpay/webhooks", s.kpayWebhook)
 		// the Premium bought in the App Store and Google Play, from RevenueCat
 		r.POST("/webhooks/revenuecat", s.revenueCatWebhook)
+		// what became of the emails, from Brevo
+		r.POST("/webhooks/brevo", s.brevoWebhook)
+		// the button of an email: yes or no to the news, without an account
+		r.GET("/emails/news", limitByIP(s.limits.lookup), s.getNewsOfLink)
+		r.POST("/emails/news", limitByIP(s.limits.lookup), s.setNewsOfLink)
 
 		// Premium sold on the website (the stores forbid it in the apps)
 		r.GET("/premium/plans", s.listPremiumPlans)

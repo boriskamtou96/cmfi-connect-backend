@@ -172,6 +172,94 @@ type DocumentDetail struct {
 	CategoryName sql.NullString `json:"category_name"`
 }
 
+type Email struct {
+	ID         int64           `json:"id"`
+	UserID     int64           `json:"user_id"`
+	Kind       string          `json:"kind"`
+	Data       json.RawMessage `json:"data"`
+	DedupeKey  string          `json:"dedupe_key"`
+	SendKey    uuid.UUID       `json:"send_key"`
+	Priority   int16           `json:"priority"`
+	Status     string          `json:"status"`
+	Attempts   int16           `json:"attempts"`
+	FirstTryAt sql.NullTime    `json:"first_try_at"`
+	SendAfter  time.Time       `json:"send_after"`
+	SentAt     sql.NullTime    `json:"sent_at"`
+	MessageID  string          `json:"message_id"`
+	Error      string          `json:"error"`
+	CreatedAt  time.Time       `json:"created_at"`
+}
+
+type EmailBlock struct {
+	Address   string    `json:"address"`
+	UserID    int64     `json:"user_id"`
+	Reason    string    `json:"reason"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type EmailCampaign struct {
+	ID              int64           `json:"id"`
+	Subject         string          `json:"subject"`
+	Preview         string          `json:"preview"`
+	Title           string          `json:"title"`
+	Body            string          `json:"body"`
+	ButtonLabel     string          `json:"button_label"`
+	ButtonUrl       string          `json:"button_url"`
+	ImageID         sql.NullInt64   `json:"image_id"`
+	Language        string          `json:"language"`
+	Audience        json.RawMessage `json:"audience"`
+	Status          string          `json:"status"`
+	AuthorID        sql.NullInt64   `json:"author_id"`
+	RecipientsCount int32           `json:"recipients_count"`
+	CreatedAt       time.Time       `json:"created_at"`
+	UpdatedAt       time.Time       `json:"updated_at"`
+	StartedAt       sql.NullTime    `json:"started_at"`
+	FinishedAt      sql.NullTime    `json:"finished_at"`
+	Template        string          `json:"template"`
+	EventID         sql.NullInt64   `json:"event_id"`
+	TeachingIds     []int64         `json:"teaching_ids"`
+	EventIds        []int64         `json:"event_ids"`
+}
+
+type EmailCampaignBatch struct {
+	ID              int64        `json:"id"`
+	CampaignID      int64        `json:"campaign_id"`
+	Recipients      int32        `json:"recipients"`
+	BrevoListID     int64        `json:"brevo_list_id"`
+	BrevoCampaignID int64        `json:"brevo_campaign_id"`
+	Status          string       `json:"status"`
+	Error           string       `json:"error"`
+	CreatedAt       time.Time    `json:"created_at"`
+	SentAt          sql.NullTime `json:"sent_at"`
+	Delivered       int32        `json:"delivered"`
+	Opened          int32        `json:"opened"`
+	Clicked         int32        `json:"clicked"`
+	Unsubscribed    int32        `json:"unsubscribed"`
+	Bounced         int32        `json:"bounced"`
+	Complaints      int32        `json:"complaints"`
+	StatsAt         sql.NullTime `json:"stats_at"`
+}
+
+type EmailCampaignRecipient struct {
+	CampaignID int64         `json:"campaign_id"`
+	UserID     int64         `json:"user_id"`
+	BatchID    sql.NullInt64 `json:"batch_id"`
+	Status     string        `json:"status"`
+}
+
+type EmailContactChange struct {
+	Address   string    `json:"address"`
+	Change    string    `json:"change"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type EmailPreference struct {
+	UserID    int64     `json:"user_id"`
+	News      bool      `json:"news"`
+	Source    string    `json:"source"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
 type Event struct {
 	ID                   int64         `json:"id"`
 	SeriesID             sql.NullInt64 `json:"series_id"`

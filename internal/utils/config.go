@@ -23,6 +23,28 @@ type Config struct {
 	RevenueCat RevenueCatConfig
 	Sync       SyncConfig
 	Books      BooksConfig
+	Email      EmailConfig
+}
+
+// EmailConfig: the emails, sent through Brevo (app.brevo.com). Without
+// BREVO_API_KEY none is queued nor sent, and the campaigns are closed.
+type EmailConfig struct {
+	APIKey string
+	// Brevo's when empty (a server of its own in tests)
+	URL string
+	// WebhookToken (BREVO_WEBHOOK_TOKEN, `openssl rand -hex 32`): what Brevo
+	// must say to be believed on /v1/webhooks/brevo
+	WebhookToken string
+	// an address of a domain authenticated in Brevo
+	Sender, SenderName string
+	// OnlyTo (EMAIL_ONLY_TO, comma-separated): when set, no other address
+	// receives an email. For the staging, whose members are real people.
+	OnlyTo []string
+	// the emails of 24 hours, all together (300 in the free plan), and the
+	// part of them a campaign may take
+	DailyLimit, CampaignDaily int
+	// the public site: its pages and the pictures of the emails
+	SiteURL string
 }
 
 // BooksConfig: the key of the ZTF Books Partner API (ZTF_BOOKS_API_KEY,
@@ -290,6 +312,16 @@ func (c *Config) loadConfig() (*Config, error) {
 		},
 		Books: BooksConfig{
 			APIKey: getEnv("ZTF_BOOKS_API_KEY", ""),
+		},
+		Email: EmailConfig{
+			APIKey:        getEnv("BREVO_API_KEY", ""),
+			WebhookToken:  getEnv("BREVO_WEBHOOK_TOKEN", ""),
+			Sender:        getEnv("EMAIL_SENDER", "contact@cmfi-connect.com"),
+			SenderName:    getEnv("EMAIL_SENDER_NAME", "CMFI Connect"),
+			OnlyTo:        getEnvList("EMAIL_ONLY_TO"),
+			DailyLimit:    getEnvInt("BREVO_DAILY_LIMIT", 300),
+			CampaignDaily: getEnvInt("BREVO_CAMPAIGN_DAILY", 200),
+			SiteURL:       getEnv("SITE_URL", "https://cmfi-connect.com"),
 		},
 	}
 	prices, err := parsePrices("PREMIUM_PRICES", os.Getenv("PREMIUM_PRICES"))

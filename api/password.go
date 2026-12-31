@@ -69,6 +69,7 @@ func (s *Server) resetPassword(c *gin.Context) {
 		internalServerError(c, err)
 		return
 	}
+	s.emailPasswordChanged(c, user.ID)
 	c.Status(http.StatusNoContent)
 }
 
@@ -112,6 +113,7 @@ func (s *Server) changeMyPassword(c *gin.Context) {
 		internalServerError(c, err)
 		return
 	}
+	s.emailPasswordChanged(c, user.ID)
 	user.HashPassword, user.MustChangePassword, user.HasPassword = hash, false, true
 	apiResponse(c, http.StatusOK, convertToUserResponse(user))
 }
@@ -168,6 +170,7 @@ func (s *Server) adminResetPassword(c *gin.Context) {
 		return
 	}
 	logFor(c).Info("temporary password given", "member_id", member.ID, "by", authUser.ID)
+	s.emailPasswordChanged(c, member.ID)
 	apiResponse(c, http.StatusOK, temporaryPasswordResponse{TemporaryPassword: password})
 }
 

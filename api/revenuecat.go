@@ -170,6 +170,9 @@ func (s *Server) takeRevenueCatEvent(ctx context.Context, event revenueCatEvent)
 		record.Outcome, record.UserID, err = s.applyStoreEvent(ctx, q, event)
 		return record, err
 	})
+	if err == nil && record.Outcome == rcApplied {
+		s.emailStorePremium(ctx, record.UserID.Int64, event)
+	}
 	return record.Outcome, err
 }
 

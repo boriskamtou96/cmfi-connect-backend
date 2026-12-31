@@ -123,6 +123,8 @@ type socialRegisterRequest struct {
 	// the pseudo of the member who invited (« Inviter des amis »), optional
 	InvitedBy  string `json:"invited_by" binding:"max=60"`
 	AsDisciple bool   `json:"as_disciple"`
+	// the box « receive the news by email », ticked by the member
+	News bool `json:"news"`
 }
 
 // POST /v1/users/social/register: the account of a Google or Apple account,
@@ -215,6 +217,7 @@ func (s *Server) socialRegister(c *gin.Context) {
 		return
 	}
 	s.recordInvitation(c, user.ID, req.InvitedBy, req.AsDisciple)
+	s.emailWelcome(c, user.ID, req.News)
 	s.signedIn(c, user, http.StatusCreated)
 }
 

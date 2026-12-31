@@ -1,0 +1,63 @@
+{{/* ticket: the receipt of a paid event, drawn as a ticket. Without .Ticket (the
+     event was deleted meanwhile), the same without its date nor its place. */}}
+{{define "ticket"}}
+{{- template "top" .}}
+{{template "brand" dict "Color" "#A85F1E" "Light" true "SideColor" "#FFFFFF" "Side" .Side}}
+<tr><td class="px" align="center" bgcolor="#A85F1E" style="background-color:#A85F1E;padding:42px 50px 38px;">
+<h1 class="h1" style="margin:0;{{serif}}{{big .Title 48}}color:#FFFFFF;">{{.Title}}</h1>
+<p style="margin:14px 0 0;{{sans}}font-size:17px;line-height:27px;color:#FFFFFF;">{{.Intro}}</p>
+</td></tr>
+<tr><td class="slim" bgcolor="#A85F1E" style="background-color:#A85F1E;padding:0 20px;">
+<table role="presentation" class="paper" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="background-color:#FFFFFF;border-radius:26px;">
+<tr><td colspan="3" style="padding:0;"><img src="{{img "ticket-photo.jpg"}}" width="600" height="276" alt="" style="width:100%;height:auto;border-radius:26px 26px 0 0;"></td></tr>
+<tr><td class="px" colspan="3" style="padding:32px 40px 8px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+{{- with .Ticket}}
+<td width="132" align="{{start}}" valign="top" style="width:132px;"><p class="day date" style="margin:0;{{serif}}font-size:72px;line-height:66px;color:#A85F1E;">{{.Day}}</p><p class="ink" style="margin:6px 0 0;{{sans}}font-size:15px;line-height:20px;font-weight:700;color:#0F1A2A;">{{.Month}}</p></td>
+{{- end}}
+<td align="{{start}}" valign="top"><h2 class="h2 ink" style="margin:0;{{serif}}font-size:32px;line-height:39px;color:#0F1A2A;">{{.EventTitle}}</h2>
+{{- with .Ticket}}{{with .Until}}<p class="slate" style="margin:6px 0 0;{{sans}}font-size:15px;line-height:23px;color:#556375;">{{.}}</p>{{end}}{{end}}</td>
+</tr></table></td></tr>
+<tr><td class="px" colspan="3" style="padding:26px 40px 10px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+{{- range .Facts}}
+<tr>
+{{- range .}}
+<td class="ink" width="50%" align="{{start}}" valign="top" style="width:50%;padding:0 0 20px;padding-{{end_}}:8px;{{sans}}font-size:16px;line-height:23px;font-weight:700;color:#0F1A2A;"><span class="slate" style="font-size:14px;font-weight:400;color:#556375;">{{.Label}}</span><br>{{.Value}}</td>
+{{- end}}
+</tr>
+{{- end}}
+</table></td></tr>
+<tr>
+<td width="20" style="width:20px;padding:0;"><div style="width:18px;height:36px;border-radius:{{if rtl}}18px 0 0 18px{{else}}0 18px 18px 0{{end}};background-color:#A85F1E;"></div></td>
+<td style="padding:0 6px;"><div class="rule" style="border-top:3px dotted #D8C3AE;font-size:0;line-height:0;height:0;">&nbsp;</div></td>
+<td width="20" style="width:20px;padding:0;"><div style="width:18px;height:36px;border-radius:{{if rtl}}0 18px 18px 0{{else}}18px 0 0 18px{{end}};background-color:#A85F1E;margin-{{start}}:auto;"></div></td>
+</tr>
+<tr><td class="px" colspan="3" align="center" style="padding:12px 40px 38px;">
+{{template "rows" dict "Rows" .Rows}}
+{{template "button" dict "Label" .Button.Label "URL" .Button.URL "Center" true "Color" "#A85F1E" "Top" 20}}
+</td></tr></table>
+</td></tr>
+{{template "signoff" dict "Page" . "Color" "#A85F1E" "Ink" "#FFFFFF"}}
+{{template "footer" .Footer}}
+{{- template "bottom"}}
+{{end}}
+
+{{define "donation"}}
+{{- template "top" .}}
+{{template "brand" dict "Color" "#E2EEFA" "Side" .Side}}
+<tr><td class="px" align="center" bgcolor="#E2EEFA" style="background-color:#E2EEFA;padding:42px 50px 34px;">
+<h1 class="h1" style="margin:0;{{serif}}{{big .Title 56}}color:#072D5A;">{{.Title}}</h1>
+<p style="margin:14px 0 0;{{sans}}font-size:17px;line-height:27px;color:#0F1A2A;">{{.Intro}}</p>
+</td></tr>
+{{template "picture" dict "Name" "gift-hero.jpg" "Height" 400 "Color" "#E2EEFA"}}
+<tr><td class="px" align="center" bgcolor="#072D5A" style="background-color:#072D5A;padding:46px 64px 50px;">
+<p class="h2" style="margin:0 0 14px;{{serif}}font-size:36px;line-height:{{if tall}}54px{{else}}45px{{end}};color:#FFFFFF;">{{gold .Verse.Text}}</p>
+<p style="margin:0;{{sans}}font-size:15px;line-height:22px;font-weight:700;color:#F6D27A;">{{.Verse.Reference}}</p>
+</td></tr>
+<tr><td class="px paper" align="{{start}}" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:44px 60px 8px;">
+<h2 class="h2 ink" style="margin:0 0 12px;{{serif}}font-size:32px;line-height:39px;color:#0F1A2A;">{{.RowsTitle}}</h2>
+{{template "rows" dict "Rows" .Rows}}
+</td></tr>
+{{template "signoff" dict "Page" . "Color" "#FFFFFF" "Ink" "#0F1A2A" "Paper" true}}
+{{template "footer" .Footer}}
+{{- template "bottom"}}
+{{end}}

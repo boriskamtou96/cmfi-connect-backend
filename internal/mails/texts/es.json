@@ -1,0 +1,186 @@
+{
+  "date": "{d} de {month} de {y}",
+  "months": [
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "octubre",
+    "noviembre",
+    "diciembre"
+  ],
+  "weekdays": [
+    "domingo",
+    "lunes",
+    "martes",
+    "miércoles",
+    "jueves",
+    "viernes",
+    "sábado"
+  ],
+  "dates": {
+    "month": "{month}",
+    "day_month": "{d} de {month}",
+    "month_year": "{month} de {y}",
+    "weekday_day": "{weekday} {d} de {month}",
+    "full": "{weekday} {d} de {month} de {y}",
+    "same_month": "del {d} al {d2} de {month} de {y}",
+    "period": "del {from} al {to}",
+    "until": "hasta el {date}",
+    "hour": "{h}:{min}",
+    "hour_minutes": "{h}:{min}",
+    "at": "{hour}",
+    "hours": "de {from} a {to}",
+    "first": "1"
+  },
+  "comma": ", ",
+  "thousands": ".",
+  "common": {
+    "hello": "Hola, {name}:",
+    "hello_unnamed": "Hola:",
+    "signoff": "Que Dios te bendiga,",
+    "team": "El equipo de CMFI Connect",
+    "tagline": "La app de la comunidad CMFI",
+    "reason": "Recibes este mensaje porque tienes una cuenta de CMFI Connect.",
+    "campaign_reason": "Recibes este mensaje porque pediste las noticias de CMFI Connect.",
+    "unsubscribe": "Dejar de recibir las noticias",
+    "help": "Ayuda y soporte",
+    "privacy": "Privacidad",
+    "open_app": "Abrir la app"
+  },
+  "labels": {
+    "lifetime": "De por vida",
+    "amount": "Importe",
+    "date": "Fecha",
+    "reference": "Referencia",
+    "people": "Personas",
+    "place": "Lugar",
+    "starts": "Comienzo",
+    "in_name_of": "A nombre de",
+    "paid": "Importe pagado",
+    "paid_on": "Fecha del pago"
+  },
+  "plans": {
+    "monthly": "Mensual",
+    "six_month": "Semestral",
+    "yearly": "Anual",
+    "lifetime": "De por vida"
+  },
+  "verses": {
+    "lamp": [
+      "Lámpara es a mis pies tu palabra, y lumbrera a mi camino.",
+      "Salmo 119:105"
+    ],
+    "giver": [
+      "Dios ama *el dador alegre.*",
+      "2 Corintios 9:7"
+    ],
+    "together": [
+      "¡Mirad cuán bueno y cuán delicioso es habitar los hermanos igualmente en uno!",
+      "Salmo 133:1"
+    ]
+  },
+  "welcome": {
+    "subject": "Te damos la bienvenida a CMFI Connect, {name}",
+    "subject_unnamed": "Te damos la bienvenida a CMFI Connect",
+    "preheader": "Tu cuenta está lista. Empieza por aquí.",
+    "title": "Tu caminar con Dios, *día tras día*",
+    "intro": "Tu cuenta está lista. CMFI Connect te acompaña cada día en tu lectura, tu oración y tu servicio.",
+    "steps": [
+      [
+        "Rellena tu informe",
+        "Lectura, oración, evangelización: tu día en unos pocos gestos, incluso sin conexión.",
+        "Rellenar mi día"
+      ],
+      [
+        "Toma 15 minutos de retiro",
+        "Por la mañana, a mediodía, por la tarde o por la noche: una oración guiada, punto por punto.",
+        "Orar ahora"
+      ],
+      [
+        "Abre la Biblia",
+        "Léela en tu idioma y guarda los versículos que te hablan.",
+        "Empezar por Juan"
+      ]
+    ],
+    "news_title": "¿Quieres recibir nuestras noticias?",
+    "news_text": "Eventos, enseñanzas, novedades de la app: un correo de vez en cuando, y lo dejas cuando quieras.",
+    "news_button": "Sí, quiero recibirlas"
+  },
+  "premium": {
+    "subject": "Tu Premium está activo",
+    "subject_renewed": "Tu Premium se ha renovado",
+    "subject_trial": "Tu prueba de Premium ha empezado",
+    "preheader": "Gracias por tu apoyo. Esto es lo que se abre para ti.",
+    "preheader_trial": "Esto es lo que se abre para ti.",
+    "title": "Gracias por *apoyar la obra*",
+    "title_renewed": "Gracias por *seguir con nosotros*",
+    "title_trial": "Te damos la bienvenida a *Premium*",
+    "intro": "{hello} Premium está activo en tu cuenta. Tu apoyo mantiene viva la app y sus novedades para toda la comunidad.",
+    "intro_trial": "{hello} Premium está abierto en tu cuenta durante tu prueba. Aprovecha para descubrirlo todo.",
+    "benefits_title": "Lo que se abre para ti",
+    "benefits": [
+      [
+        "El widget de inicio",
+        "Tu informe sin siquiera abrir la app."
+      ],
+      [
+        "Tu año con Dios",
+        "Tu relato para guardar y compartir."
+      ],
+      [
+        "Tus objetivos del año",
+        "Y tu balance, mes a mes."
+      ],
+      [
+        "Escuchar sin conexión",
+        "Las enseñanzas guardadas en tu teléfono."
+      ]
+    ],
+    "store": "El recibo y la gestión de tu suscripción están en {store}.",
+    "until": "Activo hasta el",
+    "until_plan": "{plan}, activo hasta el",
+    "until_trial": "Prueba, hasta el"
+  },
+  "receipt": {
+    "preheader": "Guarda este mensaje: es tu recibo.",
+    "donation_subject": "Gracias por tu donación",
+    "donation_title": "Gracias por tu donación",
+    "donation_intro": "{hello} hemos recibido tu donación. Tu generosidad sirve a toda la comunidad.",
+    "event_subject": "Tu inscripción está confirmada: {event}",
+    "event_title": "Tu plaza está reservada",
+    "event_intro": "{hello} tu pago ha llegado. Tenemos muchas ganas de verte allí.",
+    "event_button": "Ver el evento",
+    "side": "Tu recibo",
+    "ticket_side": "Tu entrada"
+  },
+  "premium_ending": {
+    "subject": "Tu Premium termina el {date}",
+    "preheader": "Puedes continuar cuando quieras.",
+    "title": "Tu Premium termina pronto",
+    "intro": "Tu Premium sigue activo hasta el {date} y no se renueva solo. Si quieres continuar, elige un plan en el sitio web: se suma al tiempo que te queda.",
+    "after": "Si no haces nada, tu cuenta y tus datos se quedan como están: solo se detienen las funciones Premium.",
+    "button": "Continuar con Premium"
+  },
+  "password": {
+    "subject": "Tu contraseña ha cambiado",
+    "preheader": "Si no fuiste tú, escríbenos enseguida.",
+    "title": "Tu contraseña ha cambiado",
+    "intro": "La contraseña de tu cuenta de CMFI Connect se cambió el {date}.",
+    "after": "Si fuiste tú, no tienes que hacer nada. Si no, escríbenos enseguida: te ayudaremos a recuperar tu cuenta.",
+    "button": "Escribir al soporte"
+  },
+  "campaign": {
+    "event": "Evento",
+    "program": "El programa",
+    "teachings": "Para escuchar",
+    "listen": "Escuchar",
+    "events": "Para vivir en comunidad",
+    "minutes": "{n} minutos"
+  }
+}
