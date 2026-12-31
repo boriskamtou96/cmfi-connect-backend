@@ -87,6 +87,11 @@ func main() {
 	defer stopBooks()
 	go srv.KeepBooks(booksCtx)
 
+	// the emails: the queue, the campaigns, what Brevo must know
+	emailsCtx, stopEmails := context.WithCancel(context.Background())
+	defer stopEmails()
+	go srv.SendEmails(emailsCtx)
+
 	httpServer := &http.Server{
 		Addr:         fmt.Sprintf(":%s", cfg.Server.Port),
 		Handler:      router,

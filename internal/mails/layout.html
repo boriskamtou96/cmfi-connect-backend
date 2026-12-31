@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="{{.Lang}}" dir="{{.Dir}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<meta name="x-apple-disable-message-reformatting">
+<title>{{.Subject}}</title>
+<style>
+  @font-face { font-family: 'Lora'; font-weight: 600; font-style: normal; src: url('https://cmfi-connect.com/fonts/Lora-SemiBold.ttf') format('truetype'); }
+  @font-face { font-family: 'Onest'; font-weight: 400; font-style: normal; src: url('https://cmfi-connect.com/fonts/Onest-Regular.ttf') format('truetype'); }
+  @font-face { font-family: 'Onest'; font-weight: 700; font-style: normal; src: url('https://cmfi-connect.com/fonts/Onest-Bold.ttf') format('truetype'); }
+  body { margin: 0; padding: 0; width: 100%; -webkit-text-size-adjust: 100%; }
+  img { border: 0; display: block; }
+  a { text-decoration: underline; }
+  @media (max-width: 480px) {
+    .pad { padding-left: 22px !important; padding-right: 22px !important; }
+    .title { font-size: 27px !important; line-height: 34px !important; }
+    .edge { padding: 0 !important; }
+    .sheet { border-radius: 0 !important; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .ground { background-color: #0C121B !important; }
+    .sheet, .card { background-color: #131A24 !important; }
+    .body, .ink { color: #E3E9F1 !important; }
+    .soft { color: #A2AFBF !important; }
+    .line { border-color: #283240 !important; }
+    .link { color: #8CC6F4 !important; }
+    .ask { background-color: #2A2413 !important; border-color: #6B531F !important; }
+  }
+</style>
+</head>
+<body class="ground" style="margin:0;padding:0;background-color:#F3F6FA;">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#F3F6FA;">{{.Preheader}}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+<table role="presentation" class="ground" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F6FA" style="background-color:#F3F6FA;">
+<tr><td class="edge" align="center" style="padding:28px 12px;">
+<table role="presentation" class="sheet" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background-color:#FFFFFF;border-radius:20px;overflow:hidden;">
+
+<tr><td bgcolor="#072D5A" style="background-color:#072D5A;">
+<a href="{{.Site}}" style="text-decoration:none;"><img src="{{.Site}}/email/{{.Hero}}" width="600" height="{{.HeroHeight}}" alt="CMFI Connect" style="width:100%;max-width:600px;height:auto;font-family:Georgia,serif;font-size:20px;line-height:60px;color:#F6D27A;text-align:center;"></a>
+</td></tr>
+
+<tr><td class="pad" align="center" bgcolor="#072D5A" style="background-color:#072D5A;padding:6px 44px 38px;">
+{{- if .Eyebrow}}
+<p style="margin:0 0 10px;font-family:Onest,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;font-weight:700;color:#F6D27A;">{{.Eyebrow}}</p>
+{{- end}}
+<h1 class="title" style="margin:0;font-family:Lora,Georgia,'Times New Roman',serif;font-size:32px;line-height:40px;font-weight:600;color:#FFFFFF;">{{.Title}}</h1>
+</td></tr>
+
+<tr><td class="pad body" align="{{.Start}}" style="padding:36px 44px 8px;font-family:Onest,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,'Geeza Pro','Noto Sans Devanagari','PingFang SC',sans-serif;font-size:16px;line-height:26px;color:#0F1A2A;">
+{{- if .Image}}
+<img src="{{.Image}}" width="512" alt="" style="width:100%;max-width:512px;height:auto;border-radius:14px;margin:0 0 26px;">
+{{- end}}
+{{- if .Hello}}
+<p style="margin:0 0 14px;">{{.Hello}}</p>
+{{- end}}
+{{- range .Paragraphs}}
+<p style="margin:0 0 18px;">{{.}}</p>
+{{- end}}
+{{.Body}}
+</td></tr>
+
+{{- if .Steps}}
+<tr><td class="pad" style="padding:6px 44px 6px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+{{- range .Steps}}
+<tr>
+<td width="48" valign="top" style="padding:12px 0;"><a href="{{.URL}}"><img src="{{$.Site}}/email/{{.Icon}}.png" width="48" height="48" alt=""></a></td>
+<td class="body" align="{{$.Start}}" valign="top" style="padding:12px 16px;font-family:Onest,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,'Geeza Pro','Noto Sans Devanagari','PingFang SC',sans-serif;font-size:15px;line-height:23px;color:#0F1A2A;">
+<a class="ink" href="{{.URL}}" style="font-size:16px;font-weight:700;color:#0F1A2A;text-decoration:none;">{{.Title}}</a><br>
+<span class="soft" style="color:#556375;">{{.Text}}</span></td>
+</tr>
+{{- end}}
+</table>
+</td></tr>
+{{- end}}
+
+{{- if .List}}
+<tr><td class="pad" style="padding:4px 44px 14px;">
+<p class="ink" style="margin:0 0 8px;text-align:{{.Start}};font-family:Onest,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,'Geeza Pro','Noto Sans Devanagari','PingFang SC',sans-serif;font-size:17px;line-height:24px;font-weight:700;color:#0F1A2A;">{{.ListTitle}}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+{{- range .List}}
+<tr>
+<td width="24" valign="top" style="padding:7px 0;"><img src="{{$.Site}}/email/check.png" width="24" height="24" alt=""></td>
+<td class="body" align="{{$.Start}}" valign="top" style="padding:7px 12px;font-family:Onest,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,'Geeza Pro','Noto Sans Devanagari','PingFang SC',sans-serif;font-size:15px;line-height:24px;color:#0F1A2A;">{{.}}</td>
+</tr>
+{{- end}}
+</table>
+</td></tr>
+{{- end}}
+
+{{- if .Rows}}
+<tr><td class="pad" style="padding:12px 44px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+{{- range .Rows}}
+<tr>
+<td class="soft line" align="{{$.Start}}" valign="top" style="padding:12px 0;border-top:1px solid #DFE6EF;font-family:Onest,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,'Geeza Pro','Noto Sans Devanagari','PingFang SC',sans-serif;font-size:14px;line-height:22px;color:#556375;">{{.Label}}</td>
+<td class="ink line" align="{{$.End}}" valign="top" style="padding:12px 0;border-top:1px solid #DFE6EF;font-family:Onest,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,'Geeza Pro','Noto Sans Devanagari','PingFang SC',sans-serif;font-size:14px;line-height:22px;font-weight:700;color:#0F1A2A;"><bdi>{{.Value}}</bdi></td>
+</tr>
+{{- end}}
+</table>
+</td></tr>
+{{- end}}
+
+{{- with .Button}}
+<tr><td class="pad" align="center" style="padding:18px 44px 26px;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td align="center" bgcolor="#0A5EA8" style="background-color:#0A5EA8;border-radius:16px;"><a href="{{.URL}}" style="display:inline-block;padding:16px 32px;font-family:Onest,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,'Geeza Pro','Noto Sans Devanagari','PingFang SC',sans-serif;font-size:16px;line-height:22px;font-weight:700;color:#FFFFFF;text-decoration:none;">{{.Label}}</a></td>
+</tr></table>
+</td></tr>
+{{- end}}
+
+{{- if .After}}
+<tr><td class="pad soft" align="{{.Start}}" style="padding:0 44px 20px;font-family:Onest,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,'Geeza Pro','Noto Sans Devanagari','PingFang SC',sans-serif;font-size:14px;line-height:22px;color:#556375;">{{.After}}</td></tr>
+{{- end}}
+
+{{- with .Ask}}
+<tr><td class="pad" style="padding:8px 44px 26px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td class="ask" align="center" bgcolor="#FFF4E0" style="background-color:#FFF4E0;border:1px solid #F6D27A;border-radius:16px;padding:24px 22px;">
+<p class="ink" style="margin:0 0 6px;font-family:Lora,Georgia,'Times New Roman',serif;font-size:20px;line-height:28px;font-weight:600;color:#0F1A2A;">{{.Title}}</p>
+<p class="soft" style="margin:0 0 16px;font-family:Onest,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,'Geeza Pro','Noto Sans Devanagari','PingFang SC',sans-serif;font-size:14px;line-height:22px;color:#556375;">{{.Text}}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td align="center" bgcolor="#E2A93B" style="background-color:#E2A93B;border-radius:14px;"><a href="{{.Button.URL}}" style="display:inline-block;padding:13px 24px;font-family:Onest,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,'Geeza Pro','Noto Sans Devanagari','PingFang SC',sans-serif;font-size:15px;line-height:20px;font-weight:700;color:#0F1A2A;text-decoration:none;">{{.Button.Label}}</a></td>
+</tr></table>
+</td></tr></table>
+</td></tr>
+{{- end}}
+
+<tr><td class="pad body" align="{{.Start}}" style="padding:6px 44px 36px;font-family:Onest,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,'Geeza Pro','Noto Sans Devanagari','PingFang SC',sans-serif;font-size:16px;line-height:26px;color:#0F1A2A;">{{.Signoff}}<br><strong>{{.Team}}</strong></td></tr>
+</table>
+
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
+<tr><td class="pad soft" align="center" style="padding:24px 44px 12px;font-family:Onest,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,'Geeza Pro','Noto Sans Devanagari','PingFang SC',sans-serif;font-size:13px;line-height:21px;color:#556375;">
+<strong>CMFI Connect</strong><br>{{.Footer.Tagline}}<br><br>{{.Footer.Reason}}<br>
+{{- if .Footer.Unsubscribe}}
+<a class="soft" href="{{.Footer.UnsubscribeURL}}" style="color:#556375;">{{.Footer.Unsubscribe}}</a> &nbsp;·&nbsp;
+{{- end}}
+<a class="soft" href="{{.Footer.HelpURL}}" style="color:#556375;">{{.Footer.Help}}</a> &nbsp;·&nbsp;
+<a class="soft" href="{{.Footer.PrivacyURL}}" style="color:#556375;">{{.Footer.Privacy}}</a>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

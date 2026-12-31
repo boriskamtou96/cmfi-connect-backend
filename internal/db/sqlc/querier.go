@@ -36,12 +36,15 @@ type Querier interface {
 	ArchiveFinanceEnvelope(ctx context.Context, arg ArchiveFinanceEnvelopeParams) (int64, error)
 	ArchiveTeachingCategory(ctx context.Context, arg ArchiveTeachingCategoryParams) (TeachingCategory, error)
 	ArchiveTeachingSpeaker(ctx context.Context, arg ArchiveTeachingSpeakerParams) (TeachingSpeaker, error)
+	BlockEmailAddress(ctx context.Context, arg BlockEmailAddressParams) error
 	// ----- blocks: a member stops another one's invitations -----
 	BlockMember(ctx context.Context, arg BlockMemberParams) error
 	// ----- the numbers -----
 	// The first answers of a first play: one more asked per question, one more
 	// missed for those of [missed_ids].
 	BumpGameQuestionStats(ctx context.Context, arg BumpGameQuestionStatsParams) error
+	// What left has left; the rest doesn't.
+	CancelEmailCampaign(ctx context.Context, id int64) (EmailCampaign, error)
 	ClaimDocumentNotification(ctx context.Context, id int64) (string, error)
 	// A cancelled event is not announced.
 	ClaimEventNotification(ctx context.Context, id int64) (ClaimEventNotificationRow, error)
@@ -54,6 +57,9 @@ type Querier interface {
 	// A share given or changed decides from from_month on: what was typed or
 	// copied there for the envelope goes.
 	ClearEnvelopeBudgetsFrom(ctx context.Context, arg ClearEnvelopeBudgetsFromParams) error
+	// Not sent, and never will be: skipped or failed, with the reason.
+	CloseEmail(ctx context.Context, arg CloseEmailParams) error
+	CloseEmailCampaignBatch(ctx context.Context, arg CloseEmailCampaignBatchParams) error
 	// The money arrived. No row when it was already known: done once. A
 	// payment said failed may still succeed later (Wajub tells it): the money
 	// is there, so it completes.
@@ -78,6 +84,14 @@ type Querier interface {
 	CountDocumentsInCategory(ctx context.Context, categoryID sql.NullInt64) (int64, error)
 	// A file still listed by another document is kept.
 	CountDocumentsWithFile(ctx context.Context, fileID int64) (int64, error)
+	CountEmailCampaignRecipients(ctx context.Context, campaignID int64) (CountEmailCampaignRecipientsRow, error)
+	CountEmailCampaigns(ctx context.Context) (int64, error)
+	// For the admins: the members with an address, those who said yes, the
+	// addresses that refuse the emails.
+	CountEmailReach(ctx context.Context) (CountEmailReachRow, error)
+	// What left since [since], out of the 300 a day of the free plan. A batch
+	// being prepared counts already.
+	CountEmailsSentSince(ctx context.Context, since sql.NullTime) (CountEmailsSentSinceRow, error)
 	CountEventRegistrations(ctx context.Context, eventIds []int64) ([]CountEventRegistrationsRow, error)
 	// What locks the currency: the entries and the debts noted.
 	CountFinanceRecords(ctx context.Context, userID int64) (int64, error)
@@ -101,6 +115,7 @@ type Querier interface {
 	CountMembers(ctx context.Context, arg CountMembersParams) (CountMembersRow, error)
 	CountMyAnnouncements(ctx context.Context, userID int64) (CountMyAnnouncementsRow, error)
 	CountNations(ctx context.Context) (int32, error)
+	CountPendingEmails(ctx context.Context) (int32, error)
 	// Members whose own active item already has [code].
 	CountPersonalItemsWithCode(ctx context.Context, code string) (int64, error)
 	CountPrayerPeople(ctx context.Context, userID int64) (int64, error)
@@ -141,6 +156,9 @@ type Querier interface {
 	CreateDiscipleNudge(ctx context.Context, authorityID int64) error
 	CreateDocument(ctx context.Context, arg CreateDocumentParams) (int64, error)
 	CreateDocumentCategory(ctx context.Context, arg CreateDocumentCategoryParams) (DocumentCategory, error)
+	// ----- the campaigns -----
+	CreateEmailCampaign(ctx context.Context, arg CreateEmailCampaignParams) (EmailCampaign, error)
+	CreateEmailCampaignBatch(ctx context.Context, arg CreateEmailCampaignBatchParams) (EmailCampaignBatch, error)
 	CreateEvent(ctx context.Context, arg CreateEventParams) (Event, error)
 	CreateEventPhoto(ctx context.Context, arg CreateEventPhotoParams) (EventPhoto, error)
 	CreateEventPost(ctx context.Context, arg CreateEventPostParams) (EventPost, error)
@@ -207,6 +225,9 @@ type Querier interface {
 	// The tokens Firebase no longer knows (app removed, token replaced).
 	DeleteDevicesByTokens(ctx context.Context, tokens []string) error
 	DeleteDocument(ctx context.Context, id int64) (int64, error)
+	DeleteEmailCampaign(ctx context.Context, id int64) (int64, error)
+	// Told; unless it changed meanwhile.
+	DeleteEmailContactChange(ctx context.Context, arg DeleteEmailContactChangeParams) error
 	DeleteEvent(ctx context.Context, id int64) (int64, error)
 	DeleteEventPhoto(ctx context.Context, arg DeleteEventPhotoParams) (int64, error)
 	DeleteEventPost(ctx context.Context, arg DeleteEventPostParams) (int64, error)
@@ -266,9 +287,11 @@ type Querier interface {
 	// The month's sums by kind, and what the tithe carried over and the savings
 	// need: the incomes before the month, and up to its end.
 	FinanceTotals(ctx context.Context, arg FinanceTotalsParams) (FinanceTotalsRow, error)
+	FinishEmailCampaign(ctx context.Context, id int64) error
 	// The first month the member planned something by hand in ('9999-01-01'
 	// when none).
 	FirstFinanceBudgetMonth(ctx context.Context, userID int64) (time.Time, error)
+	ForgetBatchList(ctx context.Context, id int64) error
 	// Before the share of an envelope changes: every month from the member's
 	// first one to last_month that has no amount for it keeps, as an amount,
 	// what the share it had (share_amount, else share_percent of the month's
@@ -292,6 +315,13 @@ type Querier interface {
 	GetDocumentCategoryByName(ctx context.Context, name string) (DocumentCategory, error)
 	GetDocumentCategoryBySlug(ctx context.Context, slug string) (DocumentCategory, error)
 	GetDocumentCategoryBySlugAny(ctx context.Context, slug string) (DocumentCategory, error)
+	GetEmailByKey(ctx context.Context, dedupeKey string) (Email, error)
+	GetEmailCampaign(ctx context.Context, id int64) (EmailCampaign, error)
+	GetEmailPreference(ctx context.Context, userID int64) (EmailPreference, error)
+	// ----- who receives -----
+	// The address of a member (the profile first), the language of the phone
+	// used last (French without one), and whether something forbids an email.
+	GetEmailRecipient(ctx context.Context, id int64) (GetEmailRecipientRow, error)
 	GetEvent(ctx context.Context, id int64) (Event, error)
 	GetEventRegistration(ctx context.Context, arg GetEventRegistrationParams) (EventRegistration, error)
 	GetFinanceEntry(ctx context.Context, arg GetFinanceEntryParams) (FinanceEntry, error)
@@ -417,6 +447,8 @@ type Querier interface {
 	ListAudienceMembers(ctx context.Context) ([]ListAudienceMembersRow, error)
 	// Members who asked [linked_user_id] to accompany them, waiting for an answer.
 	ListAuthorityRequests(ctx context.Context, linkedUserID sql.NullInt64) ([]Authority, error)
+	// The figures move for a few days: read again every hour, for a week.
+	ListBatchesToRefresh(ctx context.Context) ([]EmailCampaignBatch, error)
 	// The members [blocker_id] blocked, the latest first.
 	ListBlockedIDs(ctx context.Context, blockerID int64) ([]int64, error)
 	// Who among [user_ids] blocked [blocked_id]: no invitation from them.
@@ -455,6 +487,25 @@ type Querier interface {
 	ListDocumentsFiltered(ctx context.Context, arg ListDocumentsFilteredParams) ([]DocumentDetail, error)
 	// Those whose Premium ends before [before]: the pass looks at them.
 	ListDuePremiumRenewals(ctx context.Context, before time.Time) ([]PremiumRenewal, error)
+	// What became of each campaign, all its batches together.
+	ListEmailCampaignFigures(ctx context.Context, campaignIds []int64) ([]ListEmailCampaignFiguresRow, error)
+	// The drafts first, then the latest sent; or the only campaign [only_id].
+	// With who wrote it, the members still waiting for it, and why its last
+	// batch couldn't leave.
+	ListEmailCampaigns(ctx context.Context, arg ListEmailCampaignsParams) ([]ListEmailCampaignsRow, error)
+	ListEmailContactChanges(ctx context.Context) ([]EmailContactChange, error)
+	// For the admins: what became of the automatic emails since [since].
+	ListEmailKindStats(ctx context.Context, since time.Time) ([]ListEmailKindStatsRow, error)
+	// The members a campaign may reach: they said yes, they have an address, and
+	// it takes emails; one member per address. With the place of their profile,
+	// for the filters.
+	ListEmailSubscribers(ctx context.Context) ([]ListEmailSubscribersRow, error)
+	// The most urgent first, then the oldest.
+	ListEmailsToSend(ctx context.Context, lim int32) ([]Email, error)
+	// ----- the reminder before the end of Premium -----
+	// The Premium bought on the website that ends before [before], with nothing
+	// after it: no renewal, no gift, nothing from a store.
+	ListEndingPremiums(ctx context.Context, before time.Time) ([]ListEndingPremiumsRow, error)
 	ListEventPayouts(ctx context.Context, eventID sql.NullInt64) ([]Payout, error)
 	ListEventPhotos(ctx context.Context, eventID int64) ([]EventPhoto, error)
 	// Pinned first, then the latest.
@@ -517,6 +568,8 @@ type Querier interface {
 	ListNations(ctx context.Context) ([]MinistryNation, error)
 	ListNewMembersPerDay(ctx context.Context, since time.Time) ([]ListNewMembersPerDayRow, error)
 	ListNewMembersPerWeek(ctx context.Context, since time.Time) ([]ListNewMembersPerWeekRow, error)
+	// The lists of the batches sent more than a week ago (Brevo takes 300).
+	ListOldBatchLists(ctx context.Context) ([]EmailCampaignBatch, error)
 	// What the reconciler checks: the answers still awaited from Wajub, and
 	// the completed payments whose work is not done yet.
 	ListOpenPayments(ctx context.Context, before time.Time) ([]Payment, error)
@@ -527,6 +580,7 @@ type Querier interface {
 	// The money of an event still in the wallet: its paid registrations not sent
 	// yet, oldest first.
 	ListPaymentsToForward(ctx context.Context, eventID sql.NullInt64) ([]Payment, error)
+	ListPendingCampaignRecipients(ctx context.Context, arg ListPendingCampaignRecipientsParams) ([]int64, error)
 	// The gifts to give, of one offer (offer_id) or of all of them, oldest
 	// first; the failed ones wait a minute before another attempt.
 	ListPendingGifts(ctx context.Context, arg ListPendingGiftsParams) ([]PremiumGift, error)
@@ -554,6 +608,7 @@ type Querier interface {
 	// The authorities of [user_id] who can receive a report in the app: members
 	// who accepted the link, and to whom the reports are shared.
 	ListSendableAuthorities(ctx context.Context, userID int64) ([]ListSendableAuthoritiesRow, error)
+	ListSendingEmailCampaigns(ctx context.Context) ([]EmailCampaign, error)
 	ListSentReportSendings(ctx context.Context, arg ListSentReportSendingsParams) ([]ReportSending, error)
 	ListSouls(ctx context.Context, userID int64) ([]Soul, error)
 	// ----- the standard items, kept by the admins -----
@@ -583,6 +638,8 @@ type Querier interface {
 	// l'orateur, l'année et le jour sont filtrés en base: la pagination et le
 	// total restent justes.
 	ListTeachingsFiltered(ctx context.Context, arg ListTeachingsFilteredParams) ([]TeachingDetail, error)
+	// Cut by a restart of the server.
+	ListUnfinishedBatches(ctx context.Context) ([]EmailCampaignBatch, error)
 	// Not over yet (an event in progress is upcoming), the soonest first.
 	ListUpcomingEvents(ctx context.Context, arg ListUpcomingEventsParams) ([]Event, error)
 	ListUserGivenGifts(ctx context.Context, userID int64) ([]PremiumGift, error)
@@ -613,6 +670,7 @@ type Querier interface {
 	// One of [user_id]'s authorities (not declined) becomes their disciple maker.
 	MakeDiscipleMaker(ctx context.Context, arg MakeDiscipleMakerParams) (Authority, error)
 	MarkAnnouncementRead(ctx context.Context, arg MarkAnnouncementReadParams) error
+	MarkEmailSent(ctx context.Context, arg MarkEmailSentParams) error
 	// Wajub took it (its id given): the member is asked for their PIN.
 	MarkPaymentAccepted(ctx context.Context, arg MarkPaymentAcceptedParams) error
 	MarkPayoutPending(ctx context.Context, arg MarkPayoutPendingParams) error
@@ -638,11 +696,16 @@ type Querier interface {
 	// Keeps the item when it is new or newer than the one kept: the latest change
 	// wins, the server's at the same time (0 rows: the server's was kept).
 	PushSyncItem(ctx context.Context, arg PushSyncItemParams) (int64, error)
+	// ----- the queue of the automatic emails -----
+	// 0 when this email was already queued ([dedupe_key]).
+	QueueEmail(ctx context.Context, arg QueueEmailParams) (int64, error)
 	RecordPremiumRenewalAttempt(ctx context.Context, arg RecordPremiumRenewalAttemptParams) error
 	// An account made with Google or Apple: its password is a random one nobody
 	// knows (has_password false) until the member chooses one.
 	RegisterSocialUser(ctx context.Context, arg RegisterSocialUserParams) (User, error)
 	RegisterUser(ctx context.Context, arg RegisterUserParams) (User, error)
+	// A batch that couldn't leave: its members wait for the next one.
+	ReleaseBatchRecipients(ctx context.Context, batchID sql.NullInt64) error
 	// [linked_user_id] stops accompanying one of their disciples: the link goes,
 	// with the reports sent through it and its reminders (ON DELETE CASCADE).
 	RemoveDisciple(ctx context.Context, arg RemoveDiscipleParams) (int64, error)
@@ -655,11 +718,17 @@ type Querier interface {
 	ResolveReport(ctx context.Context, arg ResolveReportParams) (int64, error)
 	// Premium got a new end (renewed, or paid by hand): no request yet for it.
 	RestartPremiumRenewal(ctx context.Context, arg RestartPremiumRenewalParams) error
+	RetryEmail(ctx context.Context, arg RetryEmailParams) error
 	// Taken back: its gifts go (a revoked gift no longer counts in the
 	// Premium of its member), and the members they were given to are answered.
 	RevokePremiumOffer(ctx context.Context, id int64) ([]RevokePremiumOfferRow, error)
 	// All the Premium offered to a member, taken back.
 	RevokeUserGifts(ctx context.Context, userID int64) (int64, error)
+	SaveBatchStats(ctx context.Context, arg SaveBatchStatsParams) error
+	// ----- what is left to tell Brevo about an address -----
+	// The last word wins, except over a deletion.
+	SaveEmailContactChange(ctx context.Context, arg SaveEmailContactChangeParams) error
+	SaveEmailPreference(ctx context.Context, arg SaveEmailPreferenceParams) error
 	SaveGamePlayerProgress(ctx context.Context, arg SaveGamePlayerProgressParams) error
 	SaveGamePlayerSettings(ctx context.Context, arg SaveGamePlayerSettingsParams) error
 	// Asked with a paid plan: the requests start again for its new end.
@@ -675,6 +744,11 @@ type Querier interface {
 	SetAuthorityFinanceSharing(ctx context.Context, arg SetAuthorityFinanceSharingParams) (Authority, error)
 	// Whether [user_id] shares their reports with this authority (disciple maker or not).
 	SetAuthoritySharing(ctx context.Context, arg SetAuthoritySharingParams) (Authority, error)
+	SetBatchBrevoCampaign(ctx context.Context, arg SetBatchBrevoCampaignParams) error
+	SetCampaignRecipient(ctx context.Context, arg SetCampaignRecipientParams) error
+	// What Brevo's webhook tells of an email: delivered, bounced. A late
+	// « delivered » never hides a refusal.
+	SetEmailOutcome(ctx context.Context, arg SetEmailOutcomeParams) (int64, error)
 	// A new account is not confirmed until its test arrives.
 	SetEventPayoutAccount(ctx context.Context, arg SetEventPayoutAccountParams) (Event, error)
 	SetEventSeries(ctx context.Context, arg SetEventSeriesParams) error
@@ -706,8 +780,15 @@ type Querier interface {
 	// Moves by [delta] the nations numbered from [first] to [last] (included):
 	// room for one, or the gap of one gone.
 	ShiftNations(ctx context.Context, arg ShiftNationsParams) error
+	// The draft becomes a sending, to [user_ids]. Asked twice at once, the
+	// second one breaks the primary key of the recipients, or finds no draft.
+	StartEmailCampaign(ctx context.Context, arg StartEmailCampaignParams) (EmailCampaign, error)
+	// Counted before it leaves: a crash never loses the count of the tries.
+	StartEmailTry(ctx context.Context, id int64) (Email, error)
 	// Only a completed payment, once.
 	StartPaymentRefund(ctx context.Context, arg StartPaymentRefundParams) (Payment, error)
+	// Unsubscribed in Brevo, or marked as spam: every account of this address.
+	StopNewsOfAddress(ctx context.Context, arg StopNewsOfAddressParams) error
 	// The pages read in books between two days.
 	SumBookPages(ctx context.Context, arg SumBookPagesParams) (int32, error)
 	// The points of [user_id] since [since]: the goal of the day.
@@ -720,6 +801,8 @@ type Querier interface {
 	// Looked at, nothing new: the reconciler waits before looking again.
 	TouchPaymentCheck(ctx context.Context, id uuid.UUID) error
 	UnblockMember(ctx context.Context, arg UnblockMemberParams) error
+	// Brevo takes nothing for now: this try doesn't count.
+	UndoEmailTry(ctx context.Context, id int64) error
 	// The sending failed: its payments wait for the next one.
 	UnlinkPayoutPayments(ctx context.Context, payoutID uuid.NullUUID) error
 	// Only the user's own active item can change; standard items never match (user_id IS NULL).
@@ -730,6 +813,8 @@ type Querier interface {
 	// published_at stays the date of the first publication.
 	UpdateDocument(ctx context.Context, arg UpdateDocumentParams) (int64, error)
 	UpdateDocumentCategory(ctx context.Context, arg UpdateDocumentCategoryParams) (DocumentCategory, error)
+	// A draft only.
+	UpdateEmailCampaign(ctx context.Context, arg UpdateEmailCampaignParams) (EmailCampaign, error)
 	UpdateEvent(ctx context.Context, arg UpdateEventParams) (Event, error)
 	UpdateFinanceEntry(ctx context.Context, arg UpdateFinanceEntryParams) (FinanceEntry, error)
 	// Run it in UpdateFinanceEnvelopeTx: a share that changes leaves the past

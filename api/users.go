@@ -32,6 +32,8 @@ type registerUserRequest struct {
 	// be the disciple maker (« Inviter des amis »); both optional
 	InvitedBy  string `json:"invited_by" binding:"max=60"`
 	AsDisciple bool   `json:"as_disciple"`
+	// the box « receive the news by email », ticked by the member
+	News bool `json:"news"`
 }
 
 type userResponse struct {
@@ -123,6 +125,7 @@ func (s *Server) registerUser(c *gin.Context) {
 	}
 
 	s.recordInvitation(c, user.ID, payload.InvitedBy, payload.AsDisciple)
+	s.emailWelcome(c, user.ID, payload.News)
 	apiResponse(c, http.StatusCreated, convertToUserResponse(user))
 }
 
@@ -251,6 +254,7 @@ func (s *Server) deleteMe(c *gin.Context) {
 		return
 	}
 
+	address := s.emailAddressOf(c, user.ID)
 	err = s.store.DeleteAccountTx(c, user.ID)
 	switch {
 	case errors.Is(err, db.ErrLastSuperadmin):
@@ -260,6 +264,7 @@ func (s *Server) deleteMe(c *gin.Context) {
 		internalServerError(c, err)
 		return
 	}
+	s.forgetEmailAddress(c, address)
 	if avatar != 0 {
 		s.dropMedia(c, avatar)
 	}
@@ -414,6 +419,7 @@ func (s *Server) deleteUser(c *gin.Context) {
 
 	// as DELETE /v1/users/me: their reports and the authorities that point
 	// to them go too, and the last superadmin stays
+	address := s.emailAddressOf(c, id)
 	err = s.store.DeleteAccountTx(c, id)
 	switch {
 	case errors.Is(err, db.ErrLastSuperadmin):
@@ -423,6 +429,7 @@ func (s *Server) deleteUser(c *gin.Context) {
 		internalServerError(c, err)
 		return
 	}
+	s.forgetEmailAddress(c, address)
 	if avatar != 0 {
 		s.dropMedia(c, avatar)
 	}

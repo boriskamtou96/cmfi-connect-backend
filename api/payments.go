@@ -1138,7 +1138,9 @@ func (s *Server) settle(ctx context.Context, payment db.Payment) {
 		// nothing to give in return: the money arrived, that is all
 		if err := s.store.SettlePayment(ctx, db.SettlePaymentParams{ID: payment.ID}); err != nil {
 			slog.Error("cannot settle a donation", "payment", payment.ID, "error", err)
+			return
 		}
+		s.emailReceipt(ctx, payment)
 	}
 }
 
@@ -1175,7 +1177,9 @@ func (s *Server) settleEventPayment(ctx context.Context, payment db.Payment) {
 	}
 	if err := s.store.SettlePayment(ctx, db.SettlePaymentParams{ID: payment.ID}); err != nil {
 		slog.Error("cannot settle a payment", "payment", payment.ID, "error", err)
+		return
 	}
+	s.emailReceipt(ctx, payment)
 }
 
 func (s *Server) settlePremiumPayment(ctx context.Context, payment db.Payment) {
@@ -1208,6 +1212,7 @@ func (s *Server) settlePremiumPayment(ctx context.Context, payment db.Payment) {
 		return
 	}
 	slog.Info("premium given", "payment", payment.ID, "plan", payment.PremiumPlan)
+	s.emailPremium(ctx, payment, until)
 	if until != nil {
 		s.keepPremiumRenewal(ctx, payment, *until)
 		if payment.Renewal {
