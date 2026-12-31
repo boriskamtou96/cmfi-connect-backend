@@ -399,8 +399,8 @@ func (c *Client) hasWebhook(ctx context.Context, kind, address string) (bool, er
 		} `json:"webhooks"`
 	}
 	err := c.call(ctx, http.MethodGet, "/webhooks?type="+kind, nil, &page)
-	// an account without any webhook may answer 404
-	if isStatus(err, http.StatusNotFound) {
+	// an account without any webhook answers an error, not an empty list
+	if refused, ok := errors.AsType[*RefusedError](err); ok && refused.Code == "document_not_found" {
 		return false, nil
 	}
 	if err != nil {

@@ -152,7 +152,7 @@ func TestSetupTwiceChangesNothing(t *testing.T) {
 			if made["webhooks"] {
 				return 200, `{"webhooks":[{"url":"` + hook + `"}]}`
 			}
-			return 404, `{"code":"document_not_found"}`
+			return 400, `{"code":"document_not_found","message":"Webhook record does not exist"}`
 		}
 		return 201, `{"id":1}`
 	})
