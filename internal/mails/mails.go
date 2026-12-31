@@ -202,7 +202,7 @@ const (
 	deep     = "#061F40"
 	blue     = "#0A5EA8"
 	sky      = "#E2EEFA"
-	violet   = "#7A4A98"
+	violet   = "#744591"
 	bordeaux = "#9A2E3D"
 	ochre    = "#A85F1E"
 	ink      = "#0F1A2A"
