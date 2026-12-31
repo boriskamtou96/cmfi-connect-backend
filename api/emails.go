@@ -316,7 +316,13 @@ func (w *emailWorker) send(ctx context.Context, email db.Email) error {
 	if err := json.Unmarshal(email.Data, &data); err != nil {
 		return errors.Join(err, closeEmail("failed", err.Error()))
 	}
-	reader := mails.Member{FirstName: member.FirstName, Username: member.Username, Language: member.Language}
+	if email.Kind == mails.Receipt && data.EventID != 0 {
+		// its date and place as they are now, not as they were when it was paid
+		if data.Ticket, err = s.mailEvent(ctx, data.EventID, false); err != nil {
+			return err
+		}
+	}
+	reader := mails.Member{FirstName: member.FirstName, LastName: member.LastName, Username: member.Username, Language: member.Language}
 	// asked once: neither after a yes nor after a no
 	_, err = s.store.GetEmailPreference(ctx, member.ID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -350,6 +356,65 @@ func (w *emailWorker) send(ctx context.Context, email db.Email) error {
 	default:
 		return errors.Join(err, closeEmail("failed", err.Error()))
 	}
+}
+
+// mailEvent: the event [id] as an email shows it, nil when it is deleted, or
+// when it isn't [published] and has to be. Its times are those of its place.
+func (s *Server) mailEvent(ctx context.Context, id int64, published bool) (*mails.Event, error) {
+	event, err := s.store.GetEvent(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && published && event.Status != "published") {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	sessions, err := s.store.ListEventSessions(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	poster, err := s.publicImage(ctx, event.PosterID)
+	if err != nil {
+		return nil, err
+	}
+	place, err := time.LoadLocation(event.TimeZone)
+	if err != nil {
+		place = time.UTC
+	}
+	shown := &mails.Event{
+		ID: event.ID, Title: event.Title, Theme: event.Theme, ThemeVerse: event.ThemeVerse,
+		StartsAt: event.StartsAt.In(place), EndsAt: event.EndsAt.In(place), Venue: event.Venue, City: event.City,
+		Poster: poster, Sessions: make([]mails.Session, len(sessions)),
+	}
+	for i, session := range sessions {
+		shown.Sessions[i] = mails.Session{
+			StartsAt: session.StartsAt.In(place), Title: session.Title, Speaker: session.Speaker, Place: session.Place,
+		}
+		if session.EndsAt.Valid {
+			end := session.EndsAt.Time.In(place)
+			shown.Sessions[i].EndsAt = &end
+		}
+	}
+	return shown, nil
+}
+
+// publicImage: the address of an image as an email can load it, "" without
+// one, or when it can't be reached from outside, on a developer's machine.
+func (s *Server) publicImage(ctx context.Context, id sql.NullInt64) (string, error) {
+	if !id.Valid {
+		return "", nil
+	}
+	rows, err := s.store.ListMediaByIDs(ctx, []int64{id.Int64})
+	if err != nil || len(rows) == 0 {
+		return "", err
+	}
+	address := mediaURL(rows[0].Key)
+	if !strings.HasPrefix(address, "/") {
+		return address, nil
+	}
+	if base := strings.TrimSuffix(s.config.Push.PublicURL, "/"); base != "" {
+		return base + address, nil
+	}
+	return "", nil
 }
 
 // unreachable: why no email goes to [member], "" when one may.

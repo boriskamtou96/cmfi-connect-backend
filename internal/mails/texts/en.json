@@ -14,13 +14,38 @@
     "November",
     "December"
   ],
+  "weekdays": [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+  ],
+  "dates": {
+    "month": "{month}",
+    "day_month": "{month} {d}",
+    "month_year": "{month} {y}",
+    "weekday_day": "{weekday}, {month} {d}",
+    "full": "{weekday}, {month} {d}, {y}",
+    "same_month": "{month} {d} to {d2}, {y}",
+    "period": "{from} to {to}",
+    "until": "until {date}",
+    "hour": "{h12} {ampm}",
+    "hour_minutes": "{h12}:{min} {ampm}",
+    "at": "{hour}",
+    "hours": "{from} to {to}",
+    "first": "1"
+  },
+  "comma": ", ",
   "thousands": ",",
   "common": {
     "hello": "Hello {name},",
     "hello_unnamed": "Hello,",
     "signoff": "God bless you,",
     "team": "The CMFI Connect team",
-    "tagline": "The app of the CMFI community.",
+    "tagline": "The app of the CMFI community",
     "reason": "You are receiving this message because you have a CMFI Connect account.",
     "campaign_reason": "You are receiving this message because you asked for news from CMFI Connect.",
     "unsubscribe": "Stop receiving the news",
@@ -29,15 +54,16 @@
     "open_app": "Open the app"
   },
   "labels": {
-    "username": "Your username",
-    "plan": "Plan",
-    "until": "Active until",
     "lifetime": "Lifetime",
     "amount": "Amount",
     "date": "Date",
     "reference": "Reference",
-    "event": "Event",
-    "people": "People"
+    "people": "People",
+    "place": "Place",
+    "starts": "Starts",
+    "in_name_of": "In the name of",
+    "paid": "Amount paid",
+    "paid_on": "Payment date"
   },
   "plans": {
     "monthly": "Monthly",
@@ -45,25 +71,41 @@
     "yearly": "Yearly",
     "lifetime": "Lifetime"
   },
+  "verses": {
+    "lamp": [
+      "Your word is a lamp to my feet, and a light for my path.",
+      "Psalm 119:105"
+    ],
+    "giver": [
+      "God loves *a cheerful giver.*",
+      "2 Corinthians 9:7"
+    ],
+    "together": [
+      "See how good and how pleasant it is for brothers to live together in unity!",
+      "Psalm 133:1"
+    ]
+  },
   "welcome": {
     "subject": "Welcome to CMFI Connect, {name}",
     "subject_unnamed": "Welcome to CMFI Connect",
     "preheader": "Your account is ready. Here is where to start.",
-    "eyebrow": "Welcome",
-    "title": "Your walk with God, one day at a time",
-    "intro": "Your account is ready. CMFI Connect goes with you every day in your reading, your prayer and your service. Here are three ways to start today.",
+    "title": "Your walk with God, *one day at a time*",
+    "intro": "Your account is ready. CMFI Connect goes with you every day in your reading, your prayer and your service.",
     "steps": [
       [
         "Fill in your daily report",
-        "Bible reading, prayer, evangelism: your day in a few taps, even without a connection."
+        "Reading, prayer, evangelism: your day in a few taps, even without a connection.",
+        "Fill in my day"
       ],
       [
         "Take a 15-minute retreat",
-        "Morning, noon, evening or night: a guided time of prayer, point by point."
+        "Morning, noon, evening or night: guided prayer, point by point.",
+        "Pray now"
       ],
       [
         "Open the Bible",
-        "Read it in your language, in several versions, and keep the verses that speak to you."
+        "Read it in your language and keep the verses that speak to you.",
+        "Start with John"
       ]
     ],
     "news_title": "Would you like to hear from us?",
@@ -76,36 +118,50 @@
     "subject_trial": "Your Premium trial has started",
     "preheader": "Thank you for your support. Here is what opens up for you.",
     "preheader_trial": "Here is what opens up for you.",
-    "eyebrow": "Premium",
-    "title": "Thank you for supporting the work",
-    "title_renewed": "Thank you for staying with us",
-    "title_trial": "Welcome to Premium",
-    "intro": "Premium is active on your account. Your support keeps the app and its new features going for the whole community.",
-    "intro_trial": "Premium is open on your account during your trial. Take the time to discover it all.",
-    "benefits_title": "What you can do now",
+    "title": "Thank you for *supporting the work*",
+    "title_renewed": "Thank you for *staying with us*",
+    "title_trial": "Welcome to *Premium*",
+    "intro": "{hello} Premium is active on your account. Your support keeps the app and its new features going for the whole community.",
+    "intro_trial": "{hello} Premium is open on your account during your trial. Take the time to discover it all.",
+    "benefits_title": "What opens up for you",
     "benefits": [
-      "Your daily report widget on the home screen",
-      "“Your year with God”, your story to keep and share",
-      "Your goals and your review over the whole year",
-      "The teachings, to listen to without a connection"
+      [
+        "The home screen widget",
+        "Your daily report without even opening the app."
+      ],
+      [
+        "Your year with God",
+        "Your story to keep and share."
+      ],
+      [
+        "Your goals over the year",
+        "And your review, month after month."
+      ],
+      [
+        "Listen without a connection",
+        "The teachings kept on your phone."
+      ]
     ],
-    "store": "You will find the receipt and your subscription settings in {store}."
+    "store": "You will find the receipt and your subscription settings in {store}.",
+    "until": "Active until",
+    "until_plan": "{plan}, active until",
+    "until_trial": "Trial, until"
   },
   "receipt": {
     "preheader": "Keep this message: it is your receipt.",
-    "eyebrow": "Receipt",
     "donation_subject": "Thank you for your donation",
     "donation_title": "Thank you for your donation",
-    "donation_intro": "We have received your donation. Thank you for your generosity: it serves the whole community.",
+    "donation_intro": "{hello} we have received your donation. Your generosity serves the whole community.",
     "event_subject": "Your registration is confirmed: {event}",
-    "event_title": "Your registration is confirmed",
-    "event_intro": "Your payment has arrived and your place is reserved. We look forward to seeing you there.",
-    "event_button": "See the event"
+    "event_title": "Your place is reserved",
+    "event_intro": "{hello} your payment has arrived. We look forward to seeing you there.",
+    "event_button": "See the event",
+    "side": "Your receipt",
+    "ticket_side": "Your ticket"
   },
   "premium_ending": {
     "subject": "Your Premium ends on {date}",
     "preheader": "You can carry on whenever you like.",
-    "eyebrow": "Premium",
     "title": "Your Premium ends soon",
     "intro": "Your Premium stays active until {date}, and it does not renew by itself. If you would like to carry on, choose a plan on the website: it is added to the time you have left.",
     "after": "If you do nothing, your account and your data stay as they are: only the Premium features stop.",
@@ -114,10 +170,17 @@
   "password": {
     "subject": "Your password was changed",
     "preheader": "If this wasn't you, write to us right away.",
-    "eyebrow": "Security",
     "title": "Your password was changed",
     "intro": "The password of your CMFI Connect account was changed on {date}.",
     "after": "If this was you, there is nothing to do. If not, write to us right away: we will help you get your account back.",
     "button": "Write to support"
+  },
+  "campaign": {
+    "event": "Event",
+    "program": "The program",
+    "teachings": "To listen to",
+    "listen": "Listen",
+    "events": "Coming together",
+    "minutes": "{n} minutes"
   }
 }

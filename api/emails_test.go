@@ -5,7 +5,10 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"html"
+	"image/color"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -422,6 +425,46 @@ func TestAPaymentIsFollowedByItsEmail(t *testing.T) {
 	require.Contains(t, kinds[mails.Receipt], strings.ToUpper(gift.ID[:8]))
 }
 
+func TestATicketSaysTheEventAsItIsNow(t *testing.T) {
+	w := newEmailsWorld(t)
+	payments := paymentsWorld{server: w.server, router: w.router, money: newFakeMoney()}
+	w.server.money = payments.money
+	admin, m := w.member(t, false), w.member(t, false)
+	setRole(t, admin.ID, roleAdmin)
+	start := time.Date(time.Now().Year()+1, 3, 26, 15, 0, 0, 0, time.UTC)
+	details := map[string]any{
+		"title": "Croisade " + uniqueName(), "price_amount": 5000, "starts_at": start, "ends_at": start.AddDate(0, 0, 2), "venue": "Stade",
+	}
+	moved, gone := createEvent(t, w.router, admin.Token, details), createEvent(t, w.router, admin.Token, details)
+	for _, event := range []eventResponse{moved, gone} {
+		payment := payments.pay(t, m.Token, eventPath(event, "/payments"), map[string]any{"people": 2, "phone_number": "+237670000009"})
+		payments.notify(t, "payment.completed", payment.ID, map[string]any{"amount": 10000})
+		t.Cleanup(func() { runSQL(t, `DELETE FROM payments WHERE id = $1`, payment.ID) })
+	}
+	// between the payment and the email
+	runSQL(t, `UPDATE events SET venue = 'Palais des sports' WHERE id = $1`, moved.ID)
+	runSQL(t, `UPDATE payments SET event_id = NULL WHERE event_id = $1`, gone.ID)
+	runSQL(t, `DELETE FROM events WHERE id = $1`, gone.ID)
+
+	w.turn(t)
+	received := w.brevo.to(m.Email)
+	require.Len(t, received, 2)
+	byEvent := map[bool]string{}
+	for _, email := range received {
+		require.Equal(t, mails.Receipt, email.Tag)
+		require.Contains(t, email.HTML, "10 000\u00a0FCFA")
+		byEvent[strings.Contains(email.HTML, fmt.Sprintf("events%%2F%d", moved.ID))] = email.HTML
+	}
+	require.Len(t, byEvent, 2)
+	// 3 PM in Greenwich is 4 PM in Yaoundé
+	for _, said := range []string{">26</p>", "16 h", "Palais des sports, Yaoundé", m.FirstName + " "} {
+		require.Contains(t, byEvent[true], said)
+	}
+	require.NotContains(t, byEvent[true], "Stade")
+	require.Contains(t, byEvent[false], gone.Title)
+	require.NotContains(t, byEvent[false], "Stade")
+}
+
 func TestThePremiumOfAStoreIsWelcomedOnce(t *testing.T) {
 	w := newEmailsWorld(t)
 	stores := revenueCatWorld{router: w.router}
@@ -629,6 +672,147 @@ func TestACampaignIsWrittenCheckedAndTried(t *testing.T) {
 	deleted := send(t, w.router, http.MethodDelete, admin.Token, fmt.Sprintf("/v1/admin/emails/campaigns/%d", draft.ID), nil)
 	require.Equal(t, http.StatusNoContent, deleted.Code)
 	require.Equal(t, http.StatusNotFound, w.act(t, admin, draft.ID, "send").Code)
+}
+
+// chosenContent: two teachings and an event with its poster and its program.
+func (w emailsWorld) chosenContent(t *testing.T, admin member) (eventResponse, []teachingResponse) {
+	t.Helper()
+	files := newTestRouter(t)
+	image := decode[mediaResponse](t, upload(t, files, admin.Token, pngBytes(t, 40, 50, color.White)))
+	audio := decode[teachingAudioResponse](t, uploadAudio(t, files, admin.Token, "x.mp3", mp3Bytes))
+	teachings := make([]teachingResponse, 2)
+	for i := range teachings {
+		teachings[i] = createTeachingFor(t, w.router, admin.Token, map[string]any{
+			"title": "Prier " + uniqueName(), "speaker": "Paul Mbarga", "category": "Prière", "audio_id": audio.ID,
+			"duration_seconds": 2520, "published": true,
+		})
+	}
+	start := time.Date(time.Now().Year()+1, 3, 26, 15, 0, 0, 0, time.UTC)
+	event := createEvent(t, w.router, admin.Token, map[string]any{
+		"title": "Croisade " + uniqueName(), "starts_at": start, "ends_at": start.AddDate(0, 0, 2), "venue": "Palais des sports",
+		"poster_id": image.ID, "theme": "La résurrection et la vie", "theme_verse": "Jean 11:25",
+	})
+	program := send(t, w.router, http.MethodPut, admin.Token, adminEventPath(event, "/sessions"), map[string]any{
+		"sessions": []map[string]any{{"starts_at": start, "ends_at": start.Add(2 * time.Hour), "title": "Ouverture", "speaker": "Pasteur A."}},
+	})
+	require.Equal(t, http.StatusOK, program.Code, program.Body.String())
+	return event, teachings
+}
+
+func (w emailsWorld) preview(t *testing.T, admin member, fields map[string]any) string {
+	t.Helper()
+	response := send(t, w.router, http.MethodPost, admin.Token, "/v1/admin/emails/preview", campaignText(fields))
+	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+	return html.UnescapeString(decode[emailPreviewResponse](t, response).HTML)
+}
+
+func TestACampaignAboutAnEventFillsItself(t *testing.T) {
+	w := newEmailsWorld(t)
+	admin := w.member(t, false)
+	setRole(t, admin.ID, roleAdmin)
+	event, teachings := w.chosenContent(t, admin)
+	hidden := createEvent(t, w.router, admin.Token, map[string]any{"status": "draft"})
+
+	write := map[string]any{"template": "event", "event_id": event.ID, "title": "", "button_label": "", "button_url": ""}
+	for name, fields := range map[string]map[string]any{
+		"no event":          {"event_id": 0},
+		"a draft":           {"event_id": hidden.ID},
+		"an unknown one":    {"event_id": 999999999},
+		"an unknown model":  {"template": "poster"},
+		"a script to press": {"button_label": "Oui", "button_url": "javascript:alert(1)"},
+	} {
+		wrong := maps.Clone(write)
+		maps.Copy(wrong, fields)
+		response := send(t, w.router, http.MethodPost, admin.Token, "/v1/admin/emails/campaigns", campaignText(wrong))
+		require.Equal(t, http.StatusBadRequest, response.Code, name)
+	}
+
+	// what only the news show is forgotten
+	write["teaching_ids"], write["event_ids"] = []int64{teachings[0].ID}, []int64{event.ID}
+	draft := w.campaign(t, admin, write)
+	require.Equal(t, "event", draft.Template)
+	require.Equal(t, event.ID, *draft.EventID)
+	require.Equal(t, event.Title, draft.Title)
+	require.Empty(t, draft.TeachingIDs)
+	require.Empty(t, draft.EventIDs)
+
+	page := w.preview(t, admin, write)
+	for _, said := range []string{
+		event.Title + "</h1>", "Du 26 au 28 mars", "Palais des sports, Yaoundé", "https://api.example.test/v1/media/", "Ouverture",
+		"De 16 h à 18 h, Pasteur A.", "La résurrection et la vie", "Jean 11:25", "Voir l'évènement", fmt.Sprintf("events%%2F%d", event.ID),
+	} {
+		require.Contains(t, page, said)
+	}
+
+	// cancelled since: the text goes, not the dates
+	runSQL(t, `UPDATE events SET status = 'cancelled' WHERE id = $1`, event.ID)
+	page = w.preview(t, admin, map[string]any{"template": "event", "event_id": event.ID})
+	require.Contains(t, page, "Rendez-vous le")
+	require.NotContains(t, page, "Palais des sports")
+	// deleted: the campaign stays
+	runSQL(t, `DELETE FROM events WHERE id = $1`, event.ID)
+	left := w.read(t, admin, draft.ID)
+	require.Nil(t, left.EventID)
+	require.Equal(t, event.Title, left.Title)
+	tried := w.act(t, admin, draft.ID, "test")
+	require.Equal(t, http.StatusOK, tried.Code, tried.Body.String())
+	require.Contains(t, w.brevo.to(admin.Email)[0].HTML, event.Title)
+}
+
+func TestTheNewsOfTheMonthShowWhatIsStillPublished(t *testing.T) {
+	w := newEmailsWorld(t)
+	admin, reader := w.member(t, false), w.member(t, true)
+	setRole(t, admin.ID, roleAdmin)
+	event, teachings := w.chosenContent(t, admin)
+	hidden := createEvent(t, w.router, admin.Token, map[string]any{"status": "draft"})
+
+	write := map[string]any{
+		"template": "news", "title": "Les nouvelles de mars", "event_id": event.ID,
+		"teaching_ids": []int64{teachings[1].ID, teachings[0].ID, teachings[1].ID}, "event_ids": []int64{event.ID},
+	}
+	for name, fields := range map[string]map[string]any{
+		"no title":            {"title": ""},
+		"a draft":             {"event_ids": []int64{hidden.ID}},
+		"four events":         {"event_ids": []int64{1, 2, 3, 4}},
+		"three teachings":     {"teaching_ids": []int64{1, 2, 3}},
+		"an unknown teaching": {"teaching_ids": []int64{999999999}},
+	} {
+		wrong := maps.Clone(write)
+		maps.Copy(wrong, fields)
+		response := send(t, w.router, http.MethodPost, admin.Token, "/v1/admin/emails/campaigns", campaignText(wrong))
+		require.Equal(t, http.StatusBadRequest, response.Code, name)
+	}
+
+	draft := w.campaign(t, admin, write)
+	require.Nil(t, draft.EventID)
+	require.Equal(t, []int64{teachings[1].ID, teachings[0].ID}, draft.TeachingIDs)
+	require.Equal(t, []int64{event.ID}, draft.EventIDs)
+	page := w.preview(t, admin, write)
+	require.Contains(t, page, "Paul Mbarga, 42 minutes")
+	require.Contains(t, page, event.Title)
+	require.Less(t, strings.Index(page, teachings[1].Title), strings.Index(page, teachings[0].Title))
+
+	// hidden or deleted between the writing and the sending
+	runSQL(t, `UPDATE teachings SET published = false WHERE id = $1`, teachings[1].ID)
+	runSQL(t, `DELETE FROM events WHERE id = $1`, event.ID)
+	require.Equal(t, http.StatusOK, w.act(t, admin, draft.ID, "send").Code)
+	w.turn(t)
+	require.Len(t, w.brevo.campaigns, 1)
+	sent := html.UnescapeString(w.brevo.campaigns[1].HTML)
+	require.Equal(t, []string{reader.Email}, w.brevo.inList(w.brevo.campaigns[1].List))
+	require.Contains(t, sent, teachings[0].Title)
+	require.NotContains(t, sent, teachings[1].Title)
+	require.NotContains(t, sent, event.Title)
+	require.NotContains(t, sent, "À vivre ensemble")
+
+	// back to a letter: what the news showed is forgotten
+	write["event_ids"], write["teaching_ids"] = nil, []int64{teachings[0].ID}
+	again := w.campaign(t, admin, write)
+	response := send(t, w.router, http.MethodPut, admin.Token, fmt.Sprintf("/v1/admin/emails/campaigns/%d", again.ID), campaignText(nil))
+	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+	letter := decode[emailCampaignResponse](t, response)
+	require.Equal(t, "letter", letter.Template)
+	require.Empty(t, letter.TeachingIDs)
 }
 
 func TestOnlyTheAdminsWriteCampaigns(t *testing.T) {

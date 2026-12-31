@@ -92,6 +92,7 @@ ORDER BY sent DESC, kind;
 SELECT u.id,
        u.username,
        COALESCE(NULLIF(p.first_name, ''), u.first_name)::text AS first_name,
+       COALESCE(NULLIF(p.last_name, ''), u.last_name, '')::text AS last_name,
        lower(trim(COALESCE(NULLIF(trim(p.email), ''), u.email, '')))::text AS address,
        COALESCE((SELECT d.language FROM devices d WHERE d.user_id = u.id ORDER BY d.updated_at DESC, d.id DESC LIMIT 1), 'fr')::text AS language,
        COALESCE(pref.news, false)::boolean AS news,
@@ -207,8 +208,11 @@ HAVING bool_and(p.premium_until IS NOT NULL)
 -- ----- the campaigns -----
 
 -- name: CreateEmailCampaign :one
-INSERT INTO email_campaigns (subject, preview, title, body, button_label, button_url, image_id, language, audience, author_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO email_campaigns (
+    subject, preview, title, body, button_label, button_url, image_id, language, audience, author_id,
+    template, event_id, teaching_ids, event_ids
+)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 RETURNING *;
 
 -- name: UpdateEmailCampaign :one
@@ -216,7 +220,9 @@ RETURNING *;
 UPDATE email_campaigns
 SET subject = @subject, preview = @preview, title = @title, body = @body,
     button_label = @button_label, button_url = @button_url, image_id = @image_id,
-    language = @language, audience = @audience, updated_at = now()
+    language = @language, audience = @audience,
+    template = @template, event_id = @event_id, teaching_ids = @teaching_ids, event_ids = @event_ids,
+    updated_at = now()
 WHERE id = @id AND status = 'draft'
 RETURNING *;
 

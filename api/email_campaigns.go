@@ -157,12 +157,16 @@ type emailSample struct {
 // emailSamples: each automatic email, with made-up figures.
 func emailSamples(now time.Time) map[string]emailSample {
 	nextYear, soon := now.AddDate(1, 0, 0), now.Add(endingNotice)
+	// a Friday to come, at 4 PM
+	friday := now.AddDate(0, 0, 14+int(time.Friday-now.Weekday()))
+	start := time.Date(friday.Year(), friday.Month(), friday.Day(), 16, 0, 0, 0, friday.Location())
+	convention := &mails.Event{ID: 1, Title: "Convention", StartsAt: start, EndsAt: start.AddDate(0, 0, 2), City: "Yaoundé"}
 	return map[string]emailSample{
 		"welcome":        {mails.Welcome, mails.Data{}},
 		"premium":        {mails.Premium, mails.Data{Plan: "yearly", Until: &nextYear, Amount: 15000, Currency: "XAF", Reference: "4F2A9C1B", At: &now}},
 		"premium_trial":  {mails.Premium, mails.Data{Plan: "yearly", Until: &nextYear, Trial: true, Store: "App Store"}},
 		"donation":       {mails.Receipt, mails.Data{Amount: 5000, Currency: "XAF", Reference: "4F2A9C1B", At: &now}},
-		"event":          {mails.Receipt, mails.Data{EventID: 1, Event: "Convention", People: 2, Amount: 10000, Currency: "XAF", Reference: "4F2A9C1B", At: &now}},
+		"event":          {mails.Receipt, mails.Data{EventID: 1, Event: "Convention", People: 2, Amount: 10000, Currency: "XAF", Reference: "4F2A9C1B", At: &now, Ticket: convention}},
 		"premium_ending": {mails.PremiumEnding, mails.Data{Until: &soon}},
 		"password":       {mails.Password, mails.Data{At: &now}},
 	}
@@ -183,7 +187,7 @@ func (s *Server) previewAutomaticEmail(c *gin.Context) {
 	}
 	language := mails.LanguageOf(c.Query("language"))
 	rendered, err := mails.Render(s.mailSite(), sample.kind, mails.Member{
-		FirstName: admin.FirstName, Username: admin.Username, Language: language,
+		FirstName: admin.FirstName, LastName: admin.LastName, Username: admin.Username, Language: language,
 		NewsURL: s.mailSite().Page(language, "/news"),
 	}, sample.data)
 	if err != nil {
@@ -196,6 +200,13 @@ func (s *Server) previewAutomaticEmail(c *gin.Context) {
 // ----- writing a campaign -----
 
 type emailCampaignRequest struct {
+	// letter (without it), event, news
+	Template string `json:"template"`
+	// the event of an 'event' campaign: its dates, its program, its poster
+	EventID int64 `json:"event_id"`
+	// what a 'news' campaign shows, in this order
+	TeachingIDs []int64        `json:"teaching_ids"`
+	EventIDs    []int64        `json:"event_ids"`
 	Subject     string         `json:"subject"`
 	Preview     string         `json:"preview"`
 	Title       string         `json:"title"`
@@ -214,10 +225,40 @@ func (r emailCampaignRequest) cleaned() emailCampaignRequest {
 	r.Subject, r.Preview, r.Title = oneLine(r.Subject), oneLine(r.Preview), oneLine(r.Title)
 	r.Body, r.ButtonLabel, r.ButtonURL = strings.TrimSpace(r.Body), oneLine(r.ButtonLabel), strings.TrimSpace(r.ButtonURL)
 	r.Language, r.Audience = cmp.Or(r.Language, mails.Languages[0]), r.Audience.trimmed()
+	r.Template = cmp.Or(r.Template, mails.Letter)
+	// what another model chose is forgotten
+	if r.Template != mails.EventNews {
+		r.EventID = 0
+	}
+	if r.Template != mails.News {
+		r.TeachingIDs, r.EventIDs = nil, nil
+	}
+	r.TeachingIDs, r.EventIDs = eachOnce(r.TeachingIDs), eachOnce(r.EventIDs)
 	return r
 }
 
+// eachOnce: [ids] in their order, without the repeated ones; never nil.
+func eachOnce(ids []int64) []int64 {
+	kept := []int64{}
+	for _, id := range ids {
+		if !slices.Contains(kept, id) {
+			kept = append(kept, id)
+		}
+	}
+	return kept
+}
+
 func (r emailCampaignRequest) check() error {
+	if !slices.Contains(mails.Templates, r.Template) {
+		return fmt.Errorf("template: one of %s", strings.Join(mails.Templates, ", "))
+	}
+	ofEvent := r.Template == mails.EventNews
+	if ofEvent && r.EventID == 0 {
+		return errors.New("event_id is required")
+	}
+	if len(r.TeachingIDs) > mails.MaxTeachings || len(r.EventIDs) > mails.MaxEvents {
+		return fmt.Errorf("%d teachings and %d events at most", mails.MaxTeachings, mails.MaxEvents)
+	}
 	for _, line := range []struct {
 		name, text string
 		limit      int
@@ -225,7 +266,8 @@ func (r emailCampaignRequest) check() error {
 	}{
 		{"subject", r.Subject, maxCampaignLine, true},
 		{"preview", r.Preview, maxCampaignLine, false},
-		{"title", r.Title, maxCampaignLine, true},
+		// without it, the title of the event
+		{"title", r.Title, maxCampaignLine, !ofEvent},
 		{"body", r.Body, maxCampaignBody, true},
 		{"button_label", r.ButtonLabel, maxCampaignButton, false},
 		{"button_url", r.ButtonURL, maxCampaignURL, false},
@@ -237,7 +279,8 @@ func (r emailCampaignRequest) check() error {
 			return fmt.Errorf("%s: %d characters at most", line.name, line.limit)
 		}
 	}
-	if (r.ButtonLabel == "") != (r.ButtonURL == "") {
+	// what is missing leads to the event
+	if !ofEvent && (r.ButtonLabel == "") != (r.ButtonURL == "") {
 		return errors.New("a button needs its label and its address")
 	}
 	if r.ButtonURL != "" {
@@ -251,6 +294,42 @@ func (r emailCampaignRequest) check() error {
 	}
 	return nil
 }
+
+// chosen checks what the campaign shows of the app: published, still there.
+// An event gives its title to a campaign without one. The error of an unknown
+// one is a [unknownChoice].
+func (s *Server) chosen(ctx context.Context, r *emailCampaignRequest) error {
+	events := r.EventIDs
+	if r.Template == mails.EventNews {
+		events = []int64{r.EventID}
+	}
+	for _, id := range events {
+		event, err := s.store.GetEvent(ctx, id)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && event.Status != "published") {
+			return unknownChoice{fmt.Sprintf("event %d is not published", id)}
+		}
+		if err != nil {
+			return err
+		}
+		if r.Template == mails.EventNews {
+			r.Title = cmp.Or(r.Title, oneLine(event.Title))
+		}
+	}
+	for _, id := range r.TeachingIDs {
+		teaching, err := s.store.GetTeaching(ctx, id)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && !teaching.Published) {
+			return unknownChoice{fmt.Sprintf("teaching %d is not published", id)}
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+type unknownChoice struct{ reason string }
+
+func (u unknownChoice) Error() string { return u.reason }
 
 // readCampaign reads and checks what an admin wrote; answers itself when it
 // is not right. An image is one of the media, not a PDF.
@@ -276,31 +355,59 @@ func (s *Server) readCampaign(c *gin.Context) (emailCampaignRequest, bool) {
 			return req, false
 		}
 	}
+	if err := s.chosen(c, &req); err != nil {
+		if _, unknown := errors.AsType[unknownChoice](err); unknown {
+			badRequestError(c, err)
+		} else {
+			internalServerError(c, err)
+		}
+		return req, false
+	}
 	return req, true
 }
 
-// campaignText: what the campaign says, with the public address of its image
-// ("" when the image can't be reached from outside, on a developer's machine).
+// campaignText: what the campaign says, with the events and the teachings it
+// shows as they are now. One that was deleted, cancelled or hidden since is
+// left out: nothing false leaves.
 func (s *Server) campaignText(ctx context.Context, campaign db.EmailCampaign) (mails.Campaign, error) {
 	text := mails.Campaign{
-		Subject: campaign.Subject, Preview: campaign.Preview, Title: campaign.Title, Body: campaign.Body,
+		Template: campaign.Template,
+		Subject:  campaign.Subject, Preview: campaign.Preview, Title: campaign.Title, Body: campaign.Body,
 		ButtonLabel: campaign.ButtonLabel, ButtonURL: campaign.ButtonUrl, Language: campaign.Language,
 	}
-	if !campaign.ImageID.Valid {
-		return text, nil
-	}
-	rows, err := s.store.ListMediaByIDs(ctx, []int64{campaign.ImageID.Int64})
-	if err != nil || len(rows) == 0 {
+	var err error
+	if text.Image, err = s.publicImage(ctx, campaign.ImageID); err != nil {
 		return text, err
 	}
-	text.Image = mediaURL(rows[0].Key)
-	if strings.HasPrefix(text.Image, "/") {
-		base := strings.TrimSuffix(s.config.Push.PublicURL, "/")
-		if base == "" {
-			text.Image = ""
-		} else {
-			text.Image = base + text.Image
+	if campaign.EventID.Valid {
+		if text.Event, err = s.mailEvent(ctx, campaign.EventID.Int64, true); err != nil {
+			return text, err
 		}
+	}
+	for _, id := range campaign.EventIds[:min(len(campaign.EventIds), mails.MaxEvents)] {
+		event, err := s.mailEvent(ctx, id, true)
+		if err != nil {
+			return text, err
+		}
+		if event != nil {
+			text.Events = append(text.Events, *event)
+		}
+	}
+	for _, id := range campaign.TeachingIds[:min(len(campaign.TeachingIds), mails.MaxTeachings)] {
+		teaching, err := s.store.GetTeaching(ctx, id)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && !teaching.Published) {
+			continue
+		}
+		if err != nil {
+			return text, err
+		}
+		cover, err := s.publicImage(ctx, teaching.CoverID)
+		if err != nil {
+			return text, err
+		}
+		text.Teachings = append(text.Teachings, mails.Teaching{
+			Title: teaching.Title, Speaker: teaching.Speaker, Minutes: int(teaching.DurationSeconds+30) / 60, Cover: cover,
+		})
 	}
 	return text, nil
 }
@@ -332,6 +439,7 @@ func (s *Server) previewEmailCampaign(c *gin.Context) {
 	rendered, _, err := s.renderForAdmin(c, db.EmailCampaign{
 		Subject: req.Subject, Preview: req.Preview, Title: req.Title, Body: req.Body,
 		ButtonLabel: req.ButtonLabel, ButtonUrl: req.ButtonURL, ImageID: nullID(req.ImageID), Language: req.Language,
+		Template: req.Template, EventID: nullID(req.EventID), TeachingIds: req.TeachingIDs, EventIds: req.EventIDs,
 	})
 	if err != nil {
 		internalServerError(c, err)
@@ -351,6 +459,12 @@ type emailCampaignResponse struct {
 	Image       *mediaResponse `json:"image"`
 	Language    string         `json:"language"`
 	Audience    audienceFilter `json:"audience"`
+	// letter, event, news, and what they show; [event_id] is null once the
+	// event is deleted
+	Template    string  `json:"template"`
+	EventID     *int64  `json:"event_id"`
+	TeachingIDs []int64 `json:"teaching_ids"`
+	EventIDs    []int64 `json:"event_ids"`
 	// draft, sending, sent, cancelled
 	Status string `json:"status"`
 	Author string `json:"author"`
@@ -391,6 +505,8 @@ func (s *Server) emailCampaignResponses(c *gin.Context, rows []db.ListEmailCampa
 		response := emailCampaignResponse{
 			ID: campaign.ID, Subject: campaign.Subject, Preview: campaign.Preview, Title: campaign.Title, Body: campaign.Body,
 			ButtonLabel: campaign.ButtonLabel, ButtonURL: campaign.ButtonUrl, Language: campaign.Language,
+			Template: campaign.Template, EventID: idPtr(campaign.EventID),
+			TeachingIDs: campaign.TeachingIds, EventIDs: campaign.EventIds,
 			Status: campaign.Status, Author: row.Author, Recipients: campaign.RecipientsCount, Pending: row.Pending,
 			CreatedAt: campaign.CreatedAt, UpdatedAt: campaign.UpdatedAt,
 			StartedAt: timePtr(campaign.StartedAt), FinishedAt: timePtr(campaign.FinishedAt), Problem: row.Problem,
@@ -496,6 +612,7 @@ func (s *Server) createEmailCampaign(c *gin.Context) {
 		Subject: req.Subject, Preview: req.Preview, Title: req.Title, Body: req.Body,
 		ButtonLabel: req.ButtonLabel, ButtonUrl: req.ButtonURL, ImageID: nullID(req.ImageID),
 		Language: req.Language, Audience: audience,
+		Template: req.Template, EventID: nullID(req.EventID), TeachingIds: req.TeachingIDs, EventIds: req.EventIDs,
 		AuthorID: nullID(c.MustGet(authorizationPayloadKey).(*token.Payload).ID),
 	})
 	if err != nil {
@@ -520,6 +637,7 @@ func (s *Server) updateEmailCampaign(c *gin.Context) {
 		ID: campaign.ID, Subject: req.Subject, Preview: req.Preview, Title: req.Title, Body: req.Body,
 		ButtonLabel: req.ButtonLabel, ButtonUrl: req.ButtonURL, ImageID: nullID(req.ImageID),
 		Language: req.Language, Audience: audience,
+		Template: req.Template, EventID: nullID(req.EventID), TeachingIds: req.TeachingIDs, EventIds: req.EventIDs,
 	})
 	if errors.Is(err, sql.ErrNoRows) {
 		campaignNotDraft(c)

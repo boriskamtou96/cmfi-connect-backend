@@ -215,6 +215,10 @@ type EmailCampaign struct {
 	UpdatedAt       time.Time       `json:"updated_at"`
 	StartedAt       sql.NullTime    `json:"started_at"`
 	FinishedAt      sql.NullTime    `json:"finished_at"`
+	Template        string          `json:"template"`
+	EventID         sql.NullInt64   `json:"event_id"`
+	TeachingIds     []int64         `json:"teaching_ids"`
+	EventIds        []int64         `json:"event_ids"`
 }
 
 type EmailCampaignBatch struct {

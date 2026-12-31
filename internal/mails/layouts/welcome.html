@@ -1,0 +1,41 @@
+{{define "welcome"}}
+{{- template "top" .}}
+{{template "brand" dict "Color" "#072D5A" "Light" true "Side" .Side}}
+<tr><td class="px" align="center" bgcolor="#072D5A" style="background-color:#072D5A;padding:44px 50px 40px;">
+<h1 class="h1" style="margin:0;{{serif}}{{big .Title 48}}color:#FFFFFF;">{{goldline .Title}}</h1>
+</td></tr>
+{{template "picture" dict "Name" "welcome-hero.jpg" "Height" 392 "Color" "#072D5A"}}
+<tr><td class="px paper" align="center" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:46px 70px 50px;">
+<h2 class="h2 ink" style="margin:0;{{serif}}font-size:32px;line-height:39px;color:#0F1A2A;">{{.Hello}}</h2>
+<p class="ink" style="margin:12px 0 0;{{sans}}font-size:17px;line-height:27px;color:#0F1A2A;">{{.Intro}}</p>
+{{template "button" dict "Label" .Button.Label "URL" .Button.URL "Center" true "Paper" true}}
+</td></tr>
+{{- range $i, $step := .Steps}}
+<tr><td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+{{- if eq $i 1}}{{template "step-picture" $step}}{{template "step-words" $step}}
+{{- else}}{{template "step-words" $step}}{{template "step-picture" $step}}{{end}}
+</tr></table></td></tr>
+{{- end}}
+{{template "verse" .Verse}}
+{{- with .Ask}}
+<tr><td class="px" align="center" bgcolor="#E2A93B" style="background-color:#E2A93B;padding:46px 70px 50px;">
+<h2 class="h2" style="margin:0;{{serif}}font-size:32px;line-height:39px;color:#0F1A2A;">{{.Title}}</h2>
+<p style="margin:12px 0 0;{{sans}}font-size:17px;line-height:27px;color:#0F1A2A;">{{.Text}}</p>
+{{template "button" dict "Label" .Button.Label "URL" .Button.URL "Center" true}}
+</td></tr>
+{{- end}}
+{{template "signoff" dict "Page" . "Color" "#FFFFFF" "Ink" "#0F1A2A" "Paper" true}}
+{{template "footer" .Footer}}
+{{- template "bottom"}}
+{{end}}
+
+{{define "step-words"}}
+<td class="cell" width="50%" align="{{start}}" valign="middle" bgcolor="{{.Color}}" style="width:50%;background-color:{{.Color}};padding:26px 34px;">
+<p class="cell-h" style="margin:0 0 9px;{{serif}}font-size:26px;line-height:32px;color:#FFFFFF;">{{.Title}}</p>
+<p class="cell-p" style="margin:0 0 14px;{{sans}}font-size:15px;line-height:23px;color:#FFFFFF;">{{.Text}}</p>
+<a class="cell-p" href="{{.URL}}" style="{{sans}}font-size:15px;line-height:23px;font-weight:700;color:#F6D27A;text-decoration:underline;text-underline-offset:4px;">{{.Link}}</a></td>
+{{end}}
+
+{{define "step-picture"}}
+<td width="50%" valign="bottom" bgcolor="{{.Soft}}" style="width:50%;background-color:{{.Soft}};"><img class="fill" src="{{img .Image}}" width="320" height="340" alt="" style="width:100%;max-width:320px;height:auto;"></td>
+{{end}}

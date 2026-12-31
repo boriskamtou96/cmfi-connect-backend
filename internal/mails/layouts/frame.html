@@ -1,0 +1,137 @@
+{{/* The pieces every email is made of. The functions (lang, start, sans, img…)
+     are those of look.funcs; a piece receives its settings from dict. */}}
+
+{{define "top"}}<!DOCTYPE html>
+<html lang="{{lang}}" dir="{{dir}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<meta name="x-apple-disable-message-reformatting">
+<title>{{.Subject}}</title>
+<style>
+  @font-face { font-family: 'Lora'; font-weight: 600; font-style: normal; src: url('https://cmfi-connect.com/fonts/Lora-SemiBold.ttf') format('truetype'); }
+  @font-face { font-family: 'Onest'; font-weight: 400; font-style: normal; src: url('https://cmfi-connect.com/fonts/Onest-Regular.ttf') format('truetype'); }
+  @font-face { font-family: 'Onest'; font-weight: 700; font-style: normal; src: url('https://cmfi-connect.com/fonts/Onest-Bold.ttf') format('truetype'); }
+  body { margin: 0; padding: 0; width: 100%; -webkit-text-size-adjust: 100%; }
+  img { border: 0; display: block; }
+  h1, h2, .h2, .cell-h { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  h1, h2, p, td { overflow-wrap: break-word; }
+  @media (max-width: 520px) {
+    .edge { padding: 0 !important; }
+    .px { padding-left: 24px !important; padding-right: 24px !important; }
+    .slim { padding-left: 14px !important; padding-right: 14px !important; }
+    .h1 { font-size: 37px !important; line-height: {{if tall}}51px{{else}}43px{{end}} !important; }
+    .long { font-size: 29px !important; line-height: {{if tall}}41px{{else}}35px{{end}} !important; }
+    .h2 { font-size: 27px !important; line-height: {{if tall}}38px{{else}}34px{{end}} !important; }
+    .h2-long { font-size: 22px !important; line-height: {{if tall}}33px{{else}}30px{{end}} !important; }
+    .wide { display: none !important; }
+    .cell { padding: 20px 16px !important; }
+    .cell-h { font-size: 19px !important; line-height: 24px !important; }
+    .cell-p { font-size: 14px !important; line-height: 20px !important; }
+    .fill { height: 264px !important; object-fit: cover !important; }
+    .low { height: 126px !important; object-fit: cover !important; }
+    .day { font-size: 50px !important; line-height: 52px !important; }
+    .stack { display: block !important; width: 100% !important; box-sizing: border-box !important; padding-left: 0 !important; padding-right: 0 !important; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .ground { background-color: #0C121B !important; }
+    .paper { background-color: #131A24 !important; }
+    .cream { background-color: #16263A !important; }
+    .ink { color: #E9EEF5 !important; }
+    .slate { color: #A9B5C4 !important; }
+    .rule { border-color: #2B3646 !important; }
+    .link { color: #8CC6F4 !important; }
+    .date { color: #E8A566 !important; }
+    .on-paper { background-color: #8CC6F4 !important; }
+    .on-paper a { color: #0F1A2A !important; }
+  }
+</style>
+</head>
+<body class="{{if eq .Ground "#E2EEFA"}}ground{{end}}" style="margin:0;padding:0;background-color:{{.Ground}};">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:{{.Ground}};">{{.Preheader}}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+<table role="presentation" class="{{if eq .Ground "#E2EEFA"}}ground{{end}}" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{{.Ground}}" style="background-color:{{.Ground}};">
+<tr><td class="edge" align="center" style="padding:32px 12px;">
+<table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:640px;">
+{{end}}
+
+{{define "bottom"}}
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+{{end}}
+
+{{/* brand: the mark, the name, and a word on the other side.
+     Color; Light: white words, on a dark color; Paper: turns dark at night;
+     Side, SideColor */}}
+{{define "brand"}}
+<tr><td class="px{{if .Paper}} paper{{end}}" bgcolor="{{.Color}}" style="background-color:{{.Color}};padding:26px 40px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td width="34" valign="middle" style="width:34px;"><a href="{{site}}"><img src="{{if .Light}}{{img "mark-light.png"}}{{else}}{{img "mark-blue.png"}}{{end}}" width="34" height="34" alt="CMFI Connect"></a></td>
+<td class="{{if .Paper}}ink{{end}}" align="{{start}}" valign="middle" style="padding:0 11px;{{sans}}font-size:16px;line-height:22px;font-weight:700;color:{{if .Light}}#FFFFFF{{else}}#072D5A{{end}};">CMFI Connect</td>
+<td class="{{if .Paper}}slate{{end}}" align="{{end_}}" valign="middle" style="{{sans}}font-size:14px;line-height:20px;color:{{if .Light}}{{or .SideColor "#C9DCEF"}}{{else}}#556375{{end}};"><bdi>{{.Side}}</bdi></td>
+</tr></table>
+</td></tr>
+{{end}}
+
+{{/* picture: a drawing of the site on the whole width. Name, Height, Color */}}
+{{define "picture"}}
+<tr><td bgcolor="{{.Color}}" style="background-color:{{.Color}};"><img src="{{img .Name}}" width="640" height="{{.Height}}" alt="" style="width:100%;max-width:640px;height:auto;"></td></tr>
+{{end}}
+
+{{/* button. Label, URL; Color; Paper: turns light blue at night; Center; Top: the space above */}}
+{{define "button"}}
+<table role="presentation"{{if .Center}} align="center"{{end}} cellpadding="0" cellspacing="0" border="0" style="margin-top:{{or .Top 26}}px;"><tr>
+<td class="{{if .Paper}}on-paper{{end}}" align="center" bgcolor="{{or .Color "#072D5A"}}" style="background-color:{{or .Color "#072D5A"}};border-radius:28px;"><a href="{{.URL}}" style="display:inline-block;padding:16px 34px;{{sans}}font-size:16px;line-height:22px;font-weight:700;color:#FFFFFF;text-decoration:none;">{{.Label}}</a></td>
+</tr></table>
+{{end}}
+
+{{/* rows: the lines of a receipt. Rows; Dark: on the night */}}
+{{define "rows"}}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+{{- $dark := .Dark}}
+{{- range $i, $row := .Rows}}
+<tr>
+<td class="{{if not $dark}}slate rule{{end}}" align="{{start}}" valign="top" style="padding:13px 0;{{if $i}}border-top:1px solid {{if $dark}}#24466F{{else}}#DFE6EF{{end}};{{end}}{{sans}}font-size:15px;line-height:22px;color:{{if $dark}}#C9DCEF{{else}}#556375{{end}};">{{$row.Label}}</td>
+<td class="{{if not $dark}}ink rule{{end}}" align="{{end_}}" valign="top" style="padding:13px 0;{{if $i}}border-top:1px solid {{if $dark}}#24466F{{else}}#DFE6EF{{end}};{{end}}{{sans}}font-size:15px;line-height:22px;font-weight:700;color:{{if $dark}}#FFFFFF{{else}}#0F1A2A{{end}};"><bdi>{{$row.Value}}</bdi></td>
+</tr>
+{{- end}}
+</table>
+{{end}}
+
+{{/* verse: words on a photo. Image, Text, Reference */}}
+{{define "verse"}}
+<tr><td class="px" align="center" valign="middle" height="300" bgcolor="#072D5A" background="{{img .Image}}" style="height:300px;background-color:#072D5A;background-image:url('{{img .Image}}');background-size:cover;background-position:center;padding:44px 60px;">
+{{- if gt (columns .Text) 130}}
+<p class="h2 h2-long" style="margin:0 0 16px;{{serif}}font-size:24px;line-height:34px;color:#FFFFFF;">{{.Text}}</p>
+{{- else}}
+<p class="h2" style="margin:0 0 16px;{{serif}}font-size:32px;line-height:{{if tall}}48px{{else}}42px{{end}};color:#FFFFFF;">{{.Text}}</p>
+{{- end}}
+{{- if .Reference}}
+<p style="margin:0;{{sans}}font-size:15px;line-height:22px;font-weight:700;color:#F6D27A;">{{.Reference}}</p>
+{{- end}}
+</td></tr>
+{{end}}
+
+{{/* signoff. Page; Color, Ink; Paper; Start: not centered */}}
+{{define "signoff"}}
+<tr><td class="px{{if .Paper}} paper{{end}}" align="{{if .Start}}{{start}}{{else}}center{{end}}" bgcolor="{{.Color}}" style="background-color:{{.Color}};padding:40px {{if .Start}}80{{else}}60{{end}}px 46px;">
+<p class="{{if .Paper}}ink{{end}}" style="margin:0 0 4px;{{serif}}font-size:22px;line-height:30px;color:{{.Ink}};">{{.Page.Signoff}}</p>
+<p class="{{if .Paper}}ink{{end}}" style="margin:0;{{sans}}font-size:15px;line-height:24px;color:{{.Ink}};">{{.Page.Team}}</p>
+</td></tr>
+{{end}}
+
+{{define "footer"}}
+<tr><td class="px" align="center" bgcolor="#072D5A" style="background-color:#072D5A;padding:38px 60px 6px;">
+<p style="margin:0 0 6px;{{sans}}font-size:15px;line-height:23px;font-weight:700;color:#FFFFFF;">{{.Tagline}}</p>
+<p style="margin:0 0 14px;{{sans}}font-size:13px;line-height:21px;color:#C9DCEF;">{{.Reason}}</p>
+<p style="margin:0;{{sans}}font-size:13px;line-height:26px;color:#C9DCEF;">
+{{- if .Unsubscribe}}<a href="{{.UnsubscribeURL}}" style="color:#FFFFFF;">{{.Unsubscribe}}</a> &nbsp;&nbsp; {{end -}}
+<a href="{{.HelpURL}}" style="color:#FFFFFF;">{{.Help}}</a> &nbsp;&nbsp; <a href="{{.PrivacyURL}}" style="color:#FFFFFF;">{{.Privacy}}</a></p>
+</td></tr>
+{{template "picture" dict "Name" "footer.jpg" "Height" 150 "Color" "#072D5A"}}
+{{end}}

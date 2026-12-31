@@ -38,7 +38,7 @@ const cancelEmailCampaign = `-- name: CancelEmailCampaign :one
 UPDATE email_campaigns
 SET status = 'cancelled', finished_at = now(), updated_at = now()
 WHERE id = $1 AND status = 'sending'
-RETURNING id, subject, preview, title, body, button_label, button_url, image_id, language, audience, status, author_id, recipients_count, created_at, updated_at, started_at, finished_at
+RETURNING id, subject, preview, title, body, button_label, button_url, image_id, language, audience, status, author_id, recipients_count, created_at, updated_at, started_at, finished_at, template, event_id, teaching_ids, event_ids
 `
 
 // What left has left; the rest doesn't.
@@ -63,6 +63,10 @@ func (q *Queries) CancelEmailCampaign(ctx context.Context, id int64) (EmailCampa
 		&i.UpdatedAt,
 		&i.StartedAt,
 		&i.FinishedAt,
+		&i.Template,
+		&i.EventID,
+		pq.Array(&i.TeachingIds),
+		pq.Array(&i.EventIds),
 	)
 	return i, err
 }
@@ -193,9 +197,12 @@ func (q *Queries) CountPendingEmails(ctx context.Context) (int32, error) {
 
 const createEmailCampaign = `-- name: CreateEmailCampaign :one
 
-INSERT INTO email_campaigns (subject, preview, title, body, button_label, button_url, image_id, language, audience, author_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-RETURNING id, subject, preview, title, body, button_label, button_url, image_id, language, audience, status, author_id, recipients_count, created_at, updated_at, started_at, finished_at
+INSERT INTO email_campaigns (
+    subject, preview, title, body, button_label, button_url, image_id, language, audience, author_id,
+    template, event_id, teaching_ids, event_ids
+)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+RETURNING id, subject, preview, title, body, button_label, button_url, image_id, language, audience, status, author_id, recipients_count, created_at, updated_at, started_at, finished_at, template, event_id, teaching_ids, event_ids
 `
 
 type CreateEmailCampaignParams struct {
@@ -209,6 +216,10 @@ type CreateEmailCampaignParams struct {
 	Language    string          `json:"language"`
 	Audience    json.RawMessage `json:"audience"`
 	AuthorID    sql.NullInt64   `json:"author_id"`
+	Template    string          `json:"template"`
+	EventID     sql.NullInt64   `json:"event_id"`
+	TeachingIds []int64         `json:"teaching_ids"`
+	EventIds    []int64         `json:"event_ids"`
 }
 
 // ----- the campaigns -----
@@ -224,6 +235,10 @@ func (q *Queries) CreateEmailCampaign(ctx context.Context, arg CreateEmailCampai
 		arg.Language,
 		arg.Audience,
 		arg.AuthorID,
+		arg.Template,
+		arg.EventID,
+		pq.Array(arg.TeachingIds),
+		pq.Array(arg.EventIds),
 	)
 	var i EmailCampaign
 	err := row.Scan(
@@ -244,6 +259,10 @@ func (q *Queries) CreateEmailCampaign(ctx context.Context, arg CreateEmailCampai
 		&i.UpdatedAt,
 		&i.StartedAt,
 		&i.FinishedAt,
+		&i.Template,
+		&i.EventID,
+		pq.Array(&i.TeachingIds),
+		pq.Array(&i.EventIds),
 	)
 	return i, err
 }
@@ -365,7 +384,7 @@ func (q *Queries) GetEmailByKey(ctx context.Context, dedupeKey string) (Email, e
 }
 
 const getEmailCampaign = `-- name: GetEmailCampaign :one
-SELECT id, subject, preview, title, body, button_label, button_url, image_id, language, audience, status, author_id, recipients_count, created_at, updated_at, started_at, finished_at
+SELECT id, subject, preview, title, body, button_label, button_url, image_id, language, audience, status, author_id, recipients_count, created_at, updated_at, started_at, finished_at, template, event_id, teaching_ids, event_ids
 FROM email_campaigns
 WHERE id = $1
 `
@@ -391,6 +410,10 @@ func (q *Queries) GetEmailCampaign(ctx context.Context, id int64) (EmailCampaign
 		&i.UpdatedAt,
 		&i.StartedAt,
 		&i.FinishedAt,
+		&i.Template,
+		&i.EventID,
+		pq.Array(&i.TeachingIds),
+		pq.Array(&i.EventIds),
 	)
 	return i, err
 }
@@ -418,6 +441,7 @@ const getEmailRecipient = `-- name: GetEmailRecipient :one
 SELECT u.id,
        u.username,
        COALESCE(NULLIF(p.first_name, ''), u.first_name)::text AS first_name,
+       COALESCE(NULLIF(p.last_name, ''), u.last_name, '')::text AS last_name,
        lower(trim(COALESCE(NULLIF(trim(p.email), ''), u.email, '')))::text AS address,
        COALESCE((SELECT d.language FROM devices d WHERE d.user_id = u.id ORDER BY d.updated_at DESC, d.id DESC LIMIT 1), 'fr')::text AS language,
        COALESCE(pref.news, false)::boolean AS news,
@@ -433,6 +457,7 @@ type GetEmailRecipientRow struct {
 	ID        int64  `json:"id"`
 	Username  string `json:"username"`
 	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
 	Address   string `json:"address"`
 	Language  string `json:"language"`
 	News      bool   `json:"news"`
@@ -449,6 +474,7 @@ func (q *Queries) GetEmailRecipient(ctx context.Context, id int64) (GetEmailReci
 		&i.ID,
 		&i.Username,
 		&i.FirstName,
+		&i.LastName,
 		&i.Address,
 		&i.Language,
 		&i.News,
@@ -567,7 +593,7 @@ func (q *Queries) ListEmailCampaignFigures(ctx context.Context, campaignIds []in
 }
 
 const listEmailCampaigns = `-- name: ListEmailCampaigns :many
-SELECT c.id, c.subject, c.preview, c.title, c.body, c.button_label, c.button_url, c.image_id, c.language, c.audience, c.status, c.author_id, c.recipients_count, c.created_at, c.updated_at, c.started_at, c.finished_at,
+SELECT c.id, c.subject, c.preview, c.title, c.body, c.button_label, c.button_url, c.image_id, c.language, c.audience, c.status, c.author_id, c.recipients_count, c.created_at, c.updated_at, c.started_at, c.finished_at, c.template, c.event_id, c.teaching_ids, c.event_ids,
        COALESCE(concat_ws(' ', u.first_name, u.last_name), '')::text AS author,
        (SELECT count(*) FROM email_campaign_recipients r
         WHERE r.campaign_id = c.id AND r.status = 'pending')::int AS pending,
@@ -623,6 +649,10 @@ func (q *Queries) ListEmailCampaigns(ctx context.Context, arg ListEmailCampaigns
 			&i.EmailCampaign.UpdatedAt,
 			&i.EmailCampaign.StartedAt,
 			&i.EmailCampaign.FinishedAt,
+			&i.EmailCampaign.Template,
+			&i.EmailCampaign.EventID,
+			pq.Array(&i.EmailCampaign.TeachingIds),
+			pq.Array(&i.EmailCampaign.EventIds),
 			&i.Author,
 			&i.Pending,
 			&i.Problem,
@@ -964,7 +994,7 @@ func (q *Queries) ListPendingCampaignRecipients(ctx context.Context, arg ListPen
 }
 
 const listSendingEmailCampaigns = `-- name: ListSendingEmailCampaigns :many
-SELECT id, subject, preview, title, body, button_label, button_url, image_id, language, audience, status, author_id, recipients_count, created_at, updated_at, started_at, finished_at
+SELECT id, subject, preview, title, body, button_label, button_url, image_id, language, audience, status, author_id, recipients_count, created_at, updated_at, started_at, finished_at, template, event_id, teaching_ids, event_ids
 FROM email_campaigns
 WHERE status = 'sending'
 ORDER BY started_at, id
@@ -997,6 +1027,10 @@ func (q *Queries) ListSendingEmailCampaigns(ctx context.Context) ([]EmailCampaig
 			&i.UpdatedAt,
 			&i.StartedAt,
 			&i.FinishedAt,
+			&i.Template,
+			&i.EventID,
+			pq.Array(&i.TeachingIds),
+			pq.Array(&i.EventIds),
 		); err != nil {
 			return nil, err
 		}
@@ -1283,7 +1317,7 @@ UPDATE email_campaigns
 SET status = 'sending', recipients_count = cardinality($1::bigint[]),
     started_at = now(), updated_at = now()
 WHERE email_campaigns.id = $2 AND email_campaigns.status = 'draft'
-RETURNING id, subject, preview, title, body, button_label, button_url, image_id, language, audience, status, author_id, recipients_count, created_at, updated_at, started_at, finished_at
+RETURNING id, subject, preview, title, body, button_label, button_url, image_id, language, audience, status, author_id, recipients_count, created_at, updated_at, started_at, finished_at, template, event_id, teaching_ids, event_ids
 `
 
 type StartEmailCampaignParams struct {
@@ -1314,6 +1348,10 @@ func (q *Queries) StartEmailCampaign(ctx context.Context, arg StartEmailCampaign
 		&i.UpdatedAt,
 		&i.StartedAt,
 		&i.FinishedAt,
+		&i.Template,
+		&i.EventID,
+		pq.Array(&i.TeachingIds),
+		pq.Array(&i.EventIds),
 	)
 	return i, err
 }
@@ -1387,9 +1425,11 @@ const updateEmailCampaign = `-- name: UpdateEmailCampaign :one
 UPDATE email_campaigns
 SET subject = $1, preview = $2, title = $3, body = $4,
     button_label = $5, button_url = $6, image_id = $7,
-    language = $8, audience = $9, updated_at = now()
-WHERE id = $10 AND status = 'draft'
-RETURNING id, subject, preview, title, body, button_label, button_url, image_id, language, audience, status, author_id, recipients_count, created_at, updated_at, started_at, finished_at
+    language = $8, audience = $9,
+    template = $10, event_id = $11, teaching_ids = $12, event_ids = $13,
+    updated_at = now()
+WHERE id = $14 AND status = 'draft'
+RETURNING id, subject, preview, title, body, button_label, button_url, image_id, language, audience, status, author_id, recipients_count, created_at, updated_at, started_at, finished_at, template, event_id, teaching_ids, event_ids
 `
 
 type UpdateEmailCampaignParams struct {
@@ -1402,6 +1442,10 @@ type UpdateEmailCampaignParams struct {
 	ImageID     sql.NullInt64   `json:"image_id"`
 	Language    string          `json:"language"`
 	Audience    json.RawMessage `json:"audience"`
+	Template    string          `json:"template"`
+	EventID     sql.NullInt64   `json:"event_id"`
+	TeachingIds []int64         `json:"teaching_ids"`
+	EventIds    []int64         `json:"event_ids"`
 	ID          int64           `json:"id"`
 }
 
@@ -1417,6 +1461,10 @@ func (q *Queries) UpdateEmailCampaign(ctx context.Context, arg UpdateEmailCampai
 		arg.ImageID,
 		arg.Language,
 		arg.Audience,
+		arg.Template,
+		arg.EventID,
+		pq.Array(arg.TeachingIds),
+		pq.Array(arg.EventIds),
 		arg.ID,
 	)
 	var i EmailCampaign
@@ -1438,6 +1486,10 @@ func (q *Queries) UpdateEmailCampaign(ctx context.Context, arg UpdateEmailCampai
 		&i.UpdatedAt,
 		&i.StartedAt,
 		&i.FinishedAt,
+		&i.Template,
+		&i.EventID,
+		pq.Array(&i.TeachingIds),
+		pq.Array(&i.EventIds),
 	)
 	return i, err
 }
